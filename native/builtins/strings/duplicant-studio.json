@@ -1,0 +1,42 @@
+{
+  "Schema": 1,
+  "Requires": "OSC.DuplicantStudio",
+  "Characters": {
+    "OSC_TANJIROLUCY_TANJIRO": {
+      "Name": "Tanjiro Kamado",
+      "NameZh": "灶门炭治郎",
+      "Description": "Tanjiro can smell which lump of coal burns hottest, and who burned dinner again.",
+      "DescriptionZh": "炭治郎闻得出哪块煤烧得最旺，也闻得出是谁又把饭煮糊了。",
+      "Gender": "Male",
+      "StressTrait": "UglyCrier",
+      "JoyTrait": "SuperProductive",
+      "Printable": true,
+      "StartingMinion": true,
+      "HeadShape": 3,
+      "Eyes": 1,
+      "Hair": "hair_osc_7e85383a",
+      "Body": "torso_osc_7e85383a",
+      "Anim": "osc_tanjirolucy_tanjiro_parts",
+      "HairName": "炭治郎",
+      "BodyName": "市松羽织"
+    },
+    "OSC_TANJIROLUCY_LUCY": {
+      "Name": "Lucy",
+      "NameZh": "露西",
+      "Description": "Lucy wants a rocket that can reach the moon. The engineer asked her which one.",
+      "DescriptionZh": "露西只在乎火箭能不能去月球。工程师问她哪一颗，她愣了一下。",
+      "Gender": "Female",
+      "StressTrait": "StressVomiter",
+      "JoyTrait": "SparkleStreaker",
+      "Printable": true,
+      "StartingMinion": true,
+      "HeadShape": 1,
+      "Eyes": 4,
+      "Hair": "hair_osc_5b9d8ea2",
+      "Body": "torso_osc_5b9d8ea2",
+      "Anim": "osc_tanjirolucy_lucy_parts",
+      "HairName": "露西",
+      "BodyName": "月白夹克"
+    }
+  }
+}

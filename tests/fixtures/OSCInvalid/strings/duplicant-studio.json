@@ -1,0 +1,29 @@
+{
+  "Schema": 1,
+  "Requires": "OSC.DuplicantStudio",
+  "Characters": {
+    "OSC_TANJIROLUCY_LUCY": {
+      "Name": "Wrong"
+    },
+    "OSC_BAD_UNKNOWN": {
+      "Name": "Unknown",
+      "Other": true
+    },
+    "OSC_BAD_SLEEVE": {
+      "Name": "Broken",
+      "Body": "torso_test_missing"
+    },
+    "OSC_FIXTURE_OK": {
+      "Name": "Should survive",
+      "Printable": false
+    },
+    "OSC_BAD_TYPE": {
+      "Printable": "false",
+      "Name": "Wrong type"
+    },
+    "OSC_UNDECLARED": {
+      "Hair": "hair_osc_80dd9650",
+      "Name": "Missing own assets"
+    }
+  }
+}

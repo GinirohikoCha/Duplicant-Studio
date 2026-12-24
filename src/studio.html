@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>复制人工坊 · ONI Studio</title>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2">
+  <path d="M18 7Q3 9 5 28Q6 41 25 40Q44 40 43 23Q41 8 25 8L31 3M18 7L13 3"/>
+  <path d="M4 18L14 14L20 17L29 14L41 18M16 24V26M32 24V26M18 31Q25 29 31 31M12 43H36"/></svg>
+  <div>复制人工坊<small>ONI STUDIO</small></div></div>
+  <div class="project"><button id="project" title="编辑模组名称和 ID"></button><span id="status">本地工程</span></div>
+  <nav>
+    <button id="help" title="安装与发布" aria-label="安装与发布" data-i="help"></button>
+    <button id="open" title="打开工程" data-i="folder"><span>打开</span></button>
+    <button id="save" title="保存工程" data-i="save"><span>保存工程</span></button>
+    <button id="export" class="yellow" data-i="box">导出角色包</button>
+  </nav>
+</header>
+<main>
+  <aside>
+    <div class="bar"><h2>小队名单</h2><span id="count"></span></div>
+    <div id="crew"></div>
+    <button class="add" id="add" data-i="add">新增复制人</button>
+    <div class="foot"><button id="reset" data-i="reset">切换内置小队</button></div>
+  </aside>
+  <section class="stage">
+    <div class="bar"><div class="live"><b></b> 试装预览</div><span id="serial"></span></div>
+    <div class="moods" role="group" aria-label="预览表情"><button data-pose="0">待机</button><button data-pose="1">大笑</button><button data-pose="2">惊讶</button></div>
+    <div class="art">
+      <div class="halo"></div>
+      <svg class="orbit" viewBox="0 0 400 400" fill="none" stroke="#919fca" stroke-width="1.6" stroke-linecap="round" opacity=".68">
+        <circle cx="200" cy="200" r="172" stroke-dasharray="2 9"/>
+        <path d="M39 120V94H65M340 94H366V120M39 285V311H65M340 311H366V285"/>
+        <path d="M77 148q17 0 17-18q0 17 15 18q-15 0-15 17q-1-16-17-17M294 240q12 0 12-15q0 15 12 15q-12 2-12 14q0-12-12-14" stroke="#ffdd77" fill="#ffdd77"/>
+        <path d="M343 160h16m-8-8v16M73 244H86m-6-6v13M274 54h10m-5-5v10"/>
+        <circle cx="60" cy="213" r="4"/><circle cx="324" cy="302" r="4"/><circle cx="330" cy="86" r="5"/>
+      </svg>
+      <svg class="base" viewBox="0 0 260 56" fill="none" stroke="#111625" stroke-width="3.2">
+        <path d="M10 21V33C10 56 249 57 250 33V21" fill="#626986"/>
+        <path d="M53 37v9M81 39v10M184 39v10M210 37v10"/>
+        <path d="M104 45h53" stroke-width="4.6" stroke-linecap="round" stroke="#6fe8cf"/>
+        <ellipse cx="130" cy="21" rx="120" ry="18" fill="#939cba"/>
+        <ellipse cx="130" cy="21" rx="103" ry="12" fill="#3c435d"/>
+        <ellipse cx="130" cy="22" rx="64" ry="8" fill="#242c43" stroke="none"/>
+      </svg>
+      <div id="doll"></div>
+    </div>
+    <div class="caption"><h1 id="name"></h1><p id="bio"></p></div>
+    <div class="views">
+      <div class="switch"><button data-view="0">正面</button><button data-view="2">侧面</button><button data-view="1">背面</button></div>
+      <button id="hat" title="切换戴帽示意" aria-pressed="false" data-i="hat">戴帽</button>
+    </div>
+  </section>
+  <section class="inspector">
+    <div class="tabs"><button data-tab="look" data-i="palette">外观</button><button data-tab="info" data-i="profile">角色档案</button><button data-tab="tune" data-i="adjust">发型校准</button></div>
+    <div id="editor"></div>
+  </section>
+</main>
+<footer><span>ONI STUDIO &nbsp;/&nbsp; 0.8</span><span>预览为示意图，实际效果以游戏为准</span><span>角色包前置 · 复制人工坊</span></footer>
+<dialog id="modal"><form id="form"><div class="bar"><h2 id="subject"></h2><button id="close" type="button" aria-label="关闭" data-i="close"></button></div><div id="detail"></div><div class="actions"><button type="button" id="cancel">取消</button><button id="ok" type="submit" class="yellow">完成</button></div></form></dialog>
+<input id="file" type="file" hidden accept=".json">
+<div id="snack" role="status" hidden></div>
+<script>/*APP*/</script>
+</body></html>

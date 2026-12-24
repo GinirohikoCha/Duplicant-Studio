@@ -1,0 +1,21 @@
+{
+  "Schema": 1,
+  "Requires": "OSC.DuplicantStudio",
+  "Characters": {
+    "SUNBEAM_SUNNY": {
+      "Name": "Sunny",
+      "NameZh": "小葵",
+      "Description": "Sunny remembers the birthday of every mealwood plant.",
+      "DescriptionZh": "小葵记得每棵米虱木的生日。",
+      "Gender": "Female",
+      "HeadShape": 3,
+      "Eyes": 2,
+      "Hair": 1,
+      "Body": 1,
+      "StressTrait": "UglyCrier",
+      "JoyTrait": "BalloonArtist",
+      "StartingMinion": true,
+      "Printable": true
+    }
+  }
+}

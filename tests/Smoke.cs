@@ -1,0 +1,441 @@
+// Compiled only by tools/build-native.ps1 -TestBuild. No test code ships in dist.
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using HarmonyLib;
+using UnityEngine;
+using UnityEngine.UI;
+namespace OniStudio {
+    [HarmonyPatch]
+    internal static class Smoke {
+        static bool ran;
+        static string dir;
+        [HarmonyPatch(typeof(MainMenu),"OnSpawn"),HarmonyPostfix]
+        static void OnMenu(MainMenu __instance){
+            string[] args=Environment.GetCommandLineArgs(); int k=Array.IndexOf(args,"-oscSmoke");
+            if(ran||k<0||k+1>=args.Length||!Directory.Exists(args[k+1]))return;
+            dir=args[k+1];ran=true;Application.runInBackground=true;
+            Library.Storage=Path.Combine(dir,"config");
+            Debug.Log("[OSC-Test] MainMenu");__instance.StartCoroutine(Exercise());
+        }
+        static void Check(bool ok,string title){Debug.Log("[OSC-Test] "+(ok?"PASS ":"FAIL ")+title);}
+        static void Click(string name){
+            var button=Studio.Current.GetComponentsInChildren<Button>().Single(b=>b.name==name);
+            if(!button.interactable)throw new InvalidOperationException("Disabled button "+name);
+            button.onClick.Invoke();
+        }
+        static void Snap(string name){
+            var studio=Studio.Current;
+            if(studio!=null&&studio.transform.Find("Panel").gameObject.activeInHierarchy)
+                studio.StartCoroutine(CapturePanel(name,(RectTransform)studio.transform.Find("Panel")));
+            else ScreenCapture.CaptureScreenshot(Path.Combine(dir,name+".png"));
+        }
+        static IEnumerator CapturePanel(string name,RectTransform panel){
+            yield return new WaitForEndOfFrame();
+            var corners=new Vector3[4];panel.GetWorldCorners(corners);
+            var bottom=RectTransformUtility.WorldToScreenPoint(null,corners[0]);
+            var top=RectTransformUtility.WorldToScreenPoint(null,corners[2]);
+            int x=Mathf.Max(0,Mathf.FloorToInt(bottom.x)),y=Mathf.Max(0,Mathf.FloorToInt(bottom.y));
+            int w=Mathf.Min(Screen.width,Mathf.CeilToInt(top.x))-x,h=Mathf.Min(Screen.height,Mathf.CeilToInt(top.y))-y;
+            var frame=new Texture2D(w,h,TextureFormat.RGB24,false);
+            frame.ReadPixels(new Rect(x,y,w,h),0,0);frame.Apply();
+            File.WriteAllBytes(Path.Combine(dir,name+".png"),frame.EncodeToPNG());
+            UnityEngine.Object.Destroy(frame);
+        }
+        static IEnumerator CheckPacks(){
+            try{
+                const string first="CLEARSKIES_BREEZE",rain="CLEARSKIES_RAIN",ember="OSC_EMBERCREW_EMBER";
+                Check(CharacterPacks.Packs.Count(p=>p.Id==CharacterPacks.Core)==1&&CharacterPacks.Sources[Library.Lucy].Id==CharacterPacks.Core,"Single built-in pack");
+                Check(CharacterPacks.Sources[first].Id=="Example.ClearSkies"&&Library.Preset(first).Hair=="hair_003","JSON-only extension");
+                Check(Roster.All(true).Contains(Library.Actor(first))&&!Roster.All(true).Contains(Library.Actor(rain))&&Roster.All().Contains(Library.Actor(rain)),"Printer-only actor");
+                Check(CharacterPacks.Sources[ember].Keys.Count==4&&Library.Preset(ember).Hair=="hair_osc_80dd9650","KAnim extension");
+                Check(Library.Caption(Library.Preset(ember).Hair)=="熔火镜","Custom hair label");
+                Check(CharacterPacks.Looks.All(kv=>kv.Value.Valid()&&Library.Preset(kv.Key)?.Hair==kv.Value.Hair),"All registered accessories valid");
+                Check(Library.Actor("OSC_FIXTURE_OK")?.Disabled==true&&!Roster.All().Contains(Library.Actor("OSC_FIXTURE_OK")),"Valid sibling survives bad entries");
+                Check(Library.Actor("OSC_BAD_UNKNOWN")==null&&Library.Actor("OSC_BAD_SLEEVE")==null&&Library.Actor("OSC_BAD_VERSION")==null&&Library.Actor("OSC_DISABLED_TEST")==null,"Invalid or disabled entries skipped");
+                Check(Library.Actor("OSC_BAD_TYPE")==null&&Library.Actor("OSC_UNDECLARED")==null,"Bad field type and undeclared artwork rejected");
+                Check(Library.Actor("OSC_DUPLICATE")==null&&Library.Actor("OSC_BAD_CORE")==null,"Duplicate manifest keys and wrong dependency rejected");
+                Check(Library.Actor(Library.Lucy).Name=="露西"&&Library.Actor(first).Name=="小风","Original names and Chinese localization");
+                MenuEntry.Entry.SignalClick(KKeyCode.Mouse0);
+                Click("Tab0");Click("SourceNext");Click("SourceNext");Click("Actor0");
+                Check(Look.Current(Studio.Current.GetComponentInChildren<Accessorizer>()).Hair==Library.Preset(first).Hair,"JSON-only filter and preview");
+                Click("SourceNext");Click("Actor0");
+                Check(Look.Current(Studio.Current.GetComponentInChildren<Accessorizer>()).Hair==Library.Preset(ember).Hair,"Art pack filter and preview");
+            } catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL extension "+e);}
+            yield return new WaitForSecondsRealtime(.8f);Snap("pack-actors");yield return new WaitForSecondsRealtime(.45f);
+            try{
+                Click("Tab1");Click("StripNext");Click("StripNext");Click("PackLook2");
+                Check(Look.Current(Studio.Current.GetComponentInChildren<Accessorizer>()).Hair=="hair_osc_80dd9650","Wear extension preset");
+                Click("Save");Check(Library.Read(1).Hair=="hair_osc_80dd9650","Save extension preset");
+                Click("StripNext");Click("StripNext");
+            }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL wardrobe "+e);}
+            yield return new WaitForSecondsRealtime(.65f);Snap("pack-wardrobe");yield return new WaitForSecondsRealtime(.45f);
+            try {
+                Click("Tab2");Click("SourceNext");Click("SourceNext");Click("SourceNext");Click("OnlyPack");Click("SavePool");
+                Check(Roster.All().Where(p=>Roster.Current.Allows(p,false)).Count()==4&&
+                    Roster.All(true).Where(p=>Roster.Current.Allows(p,true)).All(p=>p.nameStringKey.StartsWith("OSC_EMBERCREW_")),"Restrict pools to one extension");
+            }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL pack pools "+e);}
+            yield return new WaitForSecondsRealtime(.65f);Snap("pack-pool");yield return new WaitForSecondsRealtime(.45f);
+            if(Studio.Current!=null){
+                Click("Allow");Click("SavePool");
+                try{
+                    Click("Tab1");Click("CreatePack");
+                    var fields=Studio.Current.GetComponentsInChildren<TMPro.TMP_InputField>();
+                    fields.Single(f=>f.name=="CharacterName").text="麦穗";
+                    fields.Single(f=>f.name=="CharacterBio").text="她把每块农田都画进了地图。";
+                    Click("Gender");Click("Stress");Click("Joy");Click("PrintOnly");
+                    Click("ExportPack");
+                    Check(!Directory.Exists(Path.Combine(Library.Storage,"Exports")),"No hidden dependencies in export");
+                    Click("BackToLooks");Click("StripNext");Click("StripNext");Click("Tanjiro");Click("CreatePack");
+                    Check(Traverse.Create(Studio.Current).Field<TMPro.TextMeshProUGUI>("subject").Value.text=="麦穗","Draft name on live preview");
+                }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL creator "+e);}
+                yield return new WaitForSecondsRealtime(.8f);Snap("pack-creator");yield return new WaitForSecondsRealtime(.4f);
+                try{
+                    Click("ExportPack");
+                    string folder=Directory.GetDirectories(Path.Combine(Library.Storage,"Exports")).Single();
+                    Check(Directory.GetFiles(folder,"*",SearchOption.AllDirectories).Length==3,"No DLL in exported extension");
+                    Check(Studio.Current.GetComponentsInChildren<Button>().Single(b=>b.name=="ShowFolder").interactable,"Export folder accessible");
+                    var json=File.ReadAllText(Path.Combine(folder,"strings","duplicant-studio.json"));
+                    Check(json.Contains("麦穗")&&json.Contains("Female")&&json.Contains("Aggressive")&&json.Contains("BalloonArtist")&&json.Contains("hair_osc_7e85383a")&&json.Contains("torso_osc_7e85383a"),"Appearance and author fields exported");
+                }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL export "+e);}
+                Click("Close");
+            }
+            if(Environment.GetCommandLineArgs().Contains("-oscCards")){yield return NewColony();yield break;}
+            Debug.Log("[OSC-Test] Finished"); Application.Quit();
+        }
+        static IEnumerator Poses(){
+            var studio=Studio.Current;
+            var root=(RectTransform)studio.transform;
+            var panel=root.Find("Panel").gameObject;panel.SetActive(false);
+            var board=Studio.Box(root,"PoseCheck",0,0,2220,1240,new Color32(27,39,57,255));
+            board.anchorMin=board.anchorMax=board.pivot=new Vector2(.5f,.5f);
+            board.anchoredPosition=Vector2.zero;
+            board.localScale=Vector3.one*Mathf.Min(root.rect.width/2220,root.rect.height/1240);
+            var cast=new[]{Roster.All().First(p=>p.nameStringKey=="MEEP"||p.nameStringKey=="ADA"||p.nameStringKey=="MI-MA"),Library.Actor(Library.Tanjiro),Library.Actor(Library.Lucy)};
+            var clips=new[]{"idle_default","floor_floor_1_0_loop","idle_slouch","cheer_loop","idle_pst","ladder_climb_up_loop",
+                            "idle_default","idle_freezing","idle_pst","cheer_loop","cheer_loop","ladder_idle",
+                            "idle_pre","floor_floor_1_0_wave_loop","react","idle_default","idle_default","working_pre","floor_floor_1_0_loop","restrain","working_pre","working_loop","working_loop","medium_working_loop"};
+            var titles=new[]{"待机","行走","弯腰","举手","回身","爬梯","呼吸","发抖","转身","欢呼","收手","侧脸",
+                            "异味","挥手","失足","伸臂","屈臂","冰风扇","跑动","倒地","桑拿","烹饪","挥拳","风洞"};
+            var extra=new[]{"odor","react_loco_wave","react_floor_missing","idle_buff","idle_buff","interacts_icefan","loco_binge_eat","pacify_floor","interacts_sauna","interacts_cookstation","break","interacts_windtunnel_left"};
+            int[] key={0,10,14,22,25,7,22,6,12,2,39,17,10,0,9,0,3,17,0,20,63,57,16,0};
+            int[] dx={0,0,0,0,0,-163,0,0,0,-36,25,112},dy={0,0,0,0,0,0,0,-65,58,48,0,180};
+            for(int page=0;page<4;page++){
+                var group=Studio.Box(board,"Sheet",0,0,2220,1240,Color.clear);
+                var models=new KBatchedAnimController[18];
+                for(int j=0;j<6;j++){
+                    int n=page*6+j;
+                    var cell=Studio.Box(group,titles[n],j%2*1110+5,j/2*413+4,1100,405,new Color32(42,80,96,255));
+                    Studio.TextAt(cell,titles[n]+"  /  "+(key[n]+1),8,4,157,35,20,Color.white);
+                    for(int i=0;i<3;i++){
+                        var m=studio.Portrait(cell,36+i*356+(n<12?0:dx[n-12]),50+(n<12?0:dy[n-12]),280,336,n<12?.255f:.234f);
+                        models[j*3+i]=m;
+                        Studio.Dress(m,MinionStartingStats.CreateBodyData(cast[i]));
+                        if(n==1||n==5)m.AddAnimOverrides(Assets.GetAnim(n==1?"anim_loco_walk_kanim":"anim_climb_slow_kanim"));
+                        if(n>=12)m.AddAnimOverrides(Assets.GetAnim("anim_"+extra[n-12]+"_kanim"),100);
+                        m.Play(clips[n],KAnim.PlayMode.Loop,0f);
+                        m.SetPositionPercent((key[n]+.1f)/m.GetCurrentNumFrames());m.SetDirty();
+                    }
+                }
+                yield return new WaitForSecondsRealtime(1f);
+                for(int j=0;j<6;j++){
+                    int n=page*6+j;
+                    // GetAnim(name) prefers the default file when an override
+                    // also contains idle_default. Play() prefers the override.
+                    Check(models.Skip(j*3).Take(3).All(m=>m.currentFrame==key[n]&&
+                          (n<12 ? m.GetCurrentAnim()==m.GetAnim(clips[n]) :
+                          m.GetCurrentAnim().name==new HashedString(clips[n])&&
+                          m.GetCurrentAnim().animFile.hashName==Assets.GetAnim("anim_"+extra[n-12]+"_kanim").GetData().hashName)),
+                          (n<12?"":extra[n-12]+" ")+clips[n]+" frame "+key[n]+" actual "+models[3*j].currentFrame);
+                }
+                Snap("poses"+page);yield return new WaitForSecondsRealtime(.55f);
+                group.gameObject.SetActive(false);UnityEngine.Object.Destroy(group.gameObject);
+            }
+            UnityEngine.Object.Destroy(board.gameObject);panel.SetActive(true);
+        }
+        static IEnumerator Exercise(){
+            yield return new WaitForSecondsRealtime(4f);
+            if(Environment.GetCommandLineArgs().Contains("-oscReimport")){
+                try{
+                    var item=Roster.All().Single(a=>a.Name=="麦穗");
+                    var style=Library.Preset(item.nameStringKey);
+                    Check(!item.startingMinion&&item.genderStringKey=="FEMALE"&&item.joyTrait=="BalloonArtist"&&item.stresstrait=="Aggressive","Reimport settings");
+                    Check(item.description.Contains("农田")&&style.Hair==Library.Preset(Library.Tanjiro).Hair&&style.Coat==Library.Preset(Library.Tanjiro).Coat,"Reimport name, bio and built-in accessories");
+                    Check(Roster.All().Count(a=>a.nameStringKey==Library.Tanjiro||a.nameStringKey==Library.Lucy)==2,"No duplicate bundled characters");
+                }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL reimport "+e);}
+                Debug.Log("[OSC-Test] Finished");Application.Quit();yield break;
+            }
+            if(Environment.GetCommandLineArgs().Contains("-oscMigrate")){
+                savedGame=Path.Combine(dir,"migration.sav");
+                if(!File.Exists(savedGame))throw new InvalidOperationException("Provide a copy of the previous build's test save");
+                Time.timeScale=0f; SaveLoader.LoadScene();yield break;
+            }
+            if(Environment.GetCommandLineArgs().Contains("-oscPacks")){yield return CheckPacks();yield break;}
+            if(Environment.GetCommandLineArgs().Contains("-oscQuick")){
+                yield return NewColony();
+                yield break;
+            }
+            Snap("menu");yield return new WaitForSecondsRealtime(.6f);
+            try {
+                foreach(var id in new[]{Library.Tanjiro,Library.Lucy}) {
+                    var p=Library.Actor(id); Check(p!=null,id);
+                    if(p!=null){var b=MinionStartingStats.CreateBodyData(p);var l=Look.From(b);
+                        Debug.Log("[OSC-Test] "+id+" "+p.Name+" H="+l.Hair+" E="+l.Eyes+" S="+l.Skin+" B="+l.Coat+" missing="+string.Join(",",l.Parts().Select((x,i)=>x==null?i.ToString():"-").ToArray()));}
+                }
+                MenuEntry.Entry.SignalClick(KKeyCode.Mouse0);
+            }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL setup "+e);}
+            yield return new WaitForSecondsRealtime(2f);
+            Snap("tanjiro");
+            yield return new WaitForSecondsRealtime(.6f);
+            if(Studio.Current!=null)yield return Poses();
+            try {
+                Check(Studio.Current!=null,"Opened editor from menu");
+                if(Studio.Current!=null) {
+                    var a=Studio.Current.GetComponentInChildren<Accessorizer>();
+                    Check(Look.Current(a).Hair=="hair_osc_7e85383a","Tanjiro hair on KAnim");
+                    Click("Lucy");Check(Look.Current(a).Hair=="hair_osc_5b9d8ea2"&&Look.Current(a).Coat=="torso_osc_5b9d8ea2","Lucy hair and jacket on KAnim");
+                }
+            }catch(Exception e){ Debug.LogWarning("[OSC-Test] FAIL switch "+e); }
+            yield return new WaitForSecondsRealtime(1.3f);Snap("lucy");yield return new WaitForSecondsRealtime(.65f);
+            var preview=Studio.Current.GetComponentInChildren<KBatchedAnimController>();
+            foreach(var pose in new[]{"Side","Walk","Bend","Climb"}){
+                Click(pose);yield return new WaitForSecondsRealtime(.48f);
+                Click("Freeze");yield return new WaitForSecondsRealtime(.16f);
+                int held=preview.currentFrame;
+                Snap(pose);yield return new WaitForSecondsRealtime(.42f);
+                Check(held==preview.currentFrame,"Freeze "+pose);
+                if(pose=="Side"){
+                    Click("Tanjiro");yield return new WaitForSecondsRealtime(.25f);
+                    Check(preview.currentFrame==held&&Look.Current(preview.GetComponent<Accessorizer>()).Hair==Library.Preset(Library.Tanjiro).Hair,"Change outfit on held frame");
+                    Click("Lucy");
+                }
+                Click("Freeze");yield return new WaitForSecondsRealtime(.23f);
+                Check(held!=preview.currentFrame,"Resume "+pose);
+            }
+            Click("Idle");
+            try{
+                Click("Slot0");Click("PageNext");Click("PagePrev");
+                Click("Part0");Click("Part1");
+                for(int i=1;i<=3;i++){Click("Slot"+i);Click("Part0");}
+                Check(true,"Gallery");
+                Click("Lucy");var a=Studio.Current.GetComponentInChildren<Accessorizer>();var saved=Look.Current(a);
+                Check(saved.Hair=="hair_osc_5b9d8ea2","Preview suit");
+                Click("Save");Click("Tanjiro");Click("Load");
+                Check(Library.Read(1).Hair==saved.Hair&&Look.Current(a).Coat==saved.Coat,"Save/load");
+                Click("RandomSuit");Check(Roster.Current.RandomSuit()?.Hair==saved.Hair,"Random suit");
+                Click("RandomSuit");Check(Roster.Current.RandomSuit()==null,"Disable random suit");
+                Click("Turn");Click("Cheer");
+            }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL gallery "+e);}
+            yield return new WaitForSecondsRealtime(.7f);Snap("cheer");yield return new WaitForSecondsRealtime(.5f);
+            try{Click("Tab2");Click("Start2");Click("Print3");}catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL pool "+e);}
+            yield return new WaitForSecondsRealtime(.6f);Snap("pool");yield return new WaitForSecondsRealtime(.4f);
+            try{
+                Click("SavePool");Check(Roster.Current.NoStart.Count==1&&Roster.Current.NoPrint.Count==1&&File.Exists(Path.Combine(Library.Storage,"roster.json")),"Save both pools");
+                Click("Allow");Click("SavePool");Click("Tab0");Click("Actor0");
+            }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL people "+e);}
+            yield return new WaitForSecondsRealtime(1f);Snap("actors");yield return new WaitForSecondsRealtime(.45f);
+            try{if(Studio.Current!=null)Click("Close");Check(Studio.Current==null,"Close");}catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL close "+e);}
+            yield return new WaitForSecondsRealtime(.4f);
+            if(!Environment.GetCommandLineArgs().Contains("-oscCards")){Application.Quit();yield break;}
+            yield return NewColony();
+        }
+        static string savedGame,testSavePath;
+        // The real Continue button reads a global preference even when save
+        // directories are redirected. Keep the smoke run's selection in memory.
+        [HarmonyPatch(typeof(SaveLoader),nameof(SaveLoader.SetActiveSaveFilePath)),HarmonyPrefix]
+        static bool RememberTestSave(string path){
+            if(!ran)return true;
+            testSavePath=path;return false;
+        }
+        [HarmonyPatch(typeof(SaveLoader),nameof(SaveLoader.GetActiveSaveFilePath)),HarmonyPostfix]
+        static void MigrationFile(ref string __result){if(ran)__result=savedGame??testSavePath;}
+        [HarmonyPatch(typeof(Game),"OnSpawn"),HarmonyPostfix]
+        static void OnSpawnGame(Game __instance){
+            if(savedGame!=null)__instance.StartCoroutine(VerifyMigration());
+        }
+        static IEnumerator VerifyMigration(){
+            yield return new WaitForSecondsRealtime(8f);
+            try{
+                var all=Components.LiveMinionIdentities.Items;
+                Check(all.Count==3,"Previous save has three living dupes");
+                foreach(var id in new[]{Library.Tanjiro,Library.Lucy}){
+                    var actor=all.First(p=>p.nameStringKey==id);
+                    var current=Look.Current(actor.GetComponent<Accessorizer>());
+                    var expected=Library.Preset(id);
+                    Check(current.Valid()&&current.Hair==expected.Hair&&current.Coat==expected.Coat&&actor.personalityResourceId==Library.Actor(id).IdHash,"Restored identity, hair and coat "+id);
+                }
+                Check(all.Count(p=>Look.Current(p.GetComponent<Accessorizer>()).Coat==Library.Preset(Library.Tanjiro).Coat)==2,"Third dupe kept the saved outfit");
+            }catch(Exception ex){Debug.LogWarning("[OSC-Test] FAIL migration "+ex);}
+            Snap("migration");yield return new WaitForSecondsRealtime(.75f);
+            Debug.Log("[OSC-Test] Finished");Application.Quit();
+        }
+        static IEnumerator NewColony(){
+            Traverse.Create(MainMenu.Instance).Method("NewGame").GetValue();
+            for(int i=0;i<8;i++){
+                yield return new WaitForSecondsRealtime(.9f);
+                var flow=MainMenu.Instance.GetComponent<NewGameFlow>();
+                var current=Traverse.Create(flow).Field<NewGameFlowScreen>("currentScreen").Value;
+                Debug.Log("[OSC-Test] New colony step "+current?.GetType().Name);
+                if(current is ModeSelectScreen)Traverse.Create(current).Method("OnClickSurvival").GetValue();
+                else if(current is ClusterCategorySelectionScreen)Traverse.Create(current).Method("OnClickOption",DlcManager.IsExpansion1Active()?ProcGen.ClusterLayout.ClusterCategory.SpacedOutStyle:ProcGen.ClusterLayout.ClusterCategory.Vanilla).GetValue();
+                else if(current is ColonyDestinationSelectScreen){if(DlcManager.IsExpansion1Active())Traverse.Create(current).Method("CoordinateChanged","SNDST-C-422911131-0-D3-J5XRH4Y1").GetValue();Traverse.Create(current).Method("LaunchClicked").GetValue();yield break;}
+                else {Snap("unknown");break;}
+            }
+            yield return new WaitForSecondsRealtime(.4f);Application.Quit();
+        }
+        [HarmonyPatch(typeof(MinionSelectScreen),"OnSpawn"),HarmonyPostfix]
+        static void OnCards(MinionSelectScreen __instance){if(ran)__instance.StartCoroutine(Cards(__instance));}
+        static IEnumerator Cards(MinionSelectScreen screen){
+            yield return new WaitForSecondsRealtime(3f);Snap("cards");yield return new WaitForSecondsRealtime(.5f);
+            CharacterContainer target=null;
+            try{
+                // Trait generation uses the active save's DLC list, unavailable at the main menu.
+                foreach(var id in CharacterPacks.Looks.Keys){
+                    var p=Library.Actor(id);
+                    var stats=Enumerable.Range(0,20).Select(_=>new MinionStartingStats(p)).FirstOrDefault(s=>s.IsValid);
+                    Check(stats!=null&&stats.NameStringKey==id&&stats.stressTrait.Id==p.stresstrait&&stats.joyTrait.Id==p.joyTrait,"Generated stats "+id);
+                }
+                var all=screen.GetComponentsInChildren<CharacterContainer>();Check(all.Length==3,"3 starter cards");
+                foreach(var c in all)Debug.Log("[OSC-Test] Card "+c.Stats.personality.nameStringKey+" "+Roll.CanSelect(c));
+                if(Environment.GetCommandLineArgs().Contains("-oscPacks")){
+                    var c=all.First(v=>Roll.CanSelect(v));
+                    foreach(var existing in all.Where(v=>v.Stats.personality.nameStringKey=="OSC_EMBERCREW_EMBER"))
+                        Roll.Select(existing,Roster.All(true).First(p=>!CharacterPacks.Looks.ContainsKey(p.nameStringKey)&&!Roll.Taken(existing,p)));
+                    OpenCard(c);Click("SourceNext");Click("SourceNext");
+                    Check(!Studio.Current.GetComponentsInChildren<Button>().Any(b=>b.name=="Actor1"),"Printer-only dupe excluded from starting cards");
+                    Click("SourceNext");Click("Actor0");Click("Done");
+                    Check(c.Stats.personality.nameStringKey=="OSC_EMBERCREW_EMBER","External actor selected from starting card");
+                }
+            }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL pack start "+e);}
+            yield return new WaitForSecondsRealtime(.45f);
+            try{
+                var all=screen.GetComponentsInChildren<CharacterContainer>();
+                foreach(var c in all){
+                    if(!Roster.Standard(c.Stats.personality)||c.Stats.personality==Library.Actor(Library.Tanjiro)||c.Stats.personality==Library.Actor(Library.Lucy))
+                        Roll.Select(c,Roster.All(true).First(p=>!p.nameStringKey.StartsWith("OSC_")&&!Roll.Taken(c,p)));
+                }
+                target=all.First(c=>Roll.CanSelect(c));
+                var btn=target.GetComponentsInChildren<Button>().Single(b=>b.name=="OSC_Style");
+                var events=UnityEngine.EventSystems.EventSystem.current;
+                var pointer=new UnityEngine.EventSystems.PointerEventData(events){position=RectTransformUtility.WorldToScreenPoint(null,btn.transform.position)};
+                var hits=new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();events.RaycastAll(pointer,hits);
+                Debug.Log("[OSC-Test] Hit test "+pointer.position+" "+string.Join(",",hits.Take(4).Select(h=>h.gameObject.name)));
+                Check(hits.Count>0&&hits[0].gameObject==btn.gameObject,"Starter button reachable");
+                OpenCard(target);Check(Studio.Current!=null,"Opened from starter card");
+                Click("Actor0");
+            }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL card "+e);}
+            yield return new WaitForSecondsRealtime(1f);Snap("cardui");yield return new WaitForSecondsRealtime(.4f);
+            try{
+                Click("Done");
+                Check(target.Stats.personality==Library.Actor(Library.Tanjiro),"Direct character select");
+                var second=screen.GetComponentsInChildren<CharacterContainer>().First(c=>c!=target&&Roll.CanSelect(c));
+                OpenCard(second);Click("Actor1");Click("Done");
+                Check(second.Stats.personality==Library.Actor(Library.Lucy),"Direct Lucy select");
+            }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL pick "+e);}
+            yield return new WaitForSecondsRealtime(1.6f);Snap("chosen");yield return new WaitForSecondsRealtime(.5f);
+            try{
+                var before=target.Stats;var attr=before.StartingLevels;
+                OpenCard(target);Click("Tab1");Click("Lucy");Click("Done");
+                var a=Traverse.Create(target).Field<KBatchedAnimController>("animController").Value.GetComponent<Accessorizer>();
+                Check(Look.Current(a).Hair=="hair_osc_5b9d8ea2"&&target.Stats==before&&target.Stats.StartingLevels==attr,"Apply on card keeps stats");
+                before.ApplyAccessories(a.gameObject);
+                Check(Look.Current(a).Coat=="torso_osc_5b9d8ea2","Carry outfit when printed");
+                var r=Roster.Current;var prev=r.Clone();
+                try{
+                    foreach(var p in Roster.All())if(p.nameStringKey!=Library.Tanjiro&&!r.NoStart.Contains(p.nameStringKey))r.NoStart.Add(p.nameStringKey);
+                    var models=Traverse.Create(target).Field<System.Collections.Generic.List<Tag>>("permittedModels");var old=models.Value;
+                    models.Value=new System.Collections.Generic.List<Tag>{GameTags.Minions.Models.Standard};
+                    target.Reshuffle(true);models.Value=old;
+                    Check(target.Stats.personality==Library.Actor(Library.Tanjiro)&&!CandidateLook.Pending.TryGetValue(target.Stats,out _),"Start filter and reroll isolation");
+                    Check(r.NoPrint.SequenceEqual(prev.NoPrint),"Print and start pools independent");
+                    foreach(var p in Roster.All(false))if(p.nameStringKey!=Library.Lucy&&!r.NoPrint.Contains(p.nameStringKey))r.NoPrint.Add(p.nameStringKey);
+                    models.Value=new System.Collections.Generic.List<Tag>{GameTags.Minions.Models.Standard};
+                    target.GenerateCharacter(false);models.Value=old;
+                    Check(target.Stats.personality==Library.Actor(Library.Lucy),"Print pool filter");
+                }finally{r.NoStart=prev.NoStart;r.NoPrint=prev.NoPrint;}
+            }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL candidate "+e);}
+            yield return new WaitForSecondsRealtime(.8f);
+            if(Environment.GetCommandLineArgs().Contains("-oscColony")){
+                try {
+                    var all=screen.GetComponentsInChildren<CharacterContainer>();
+                    Roll.Select(target,Library.Actor(Library.Tanjiro));
+                    var third=all.First(c=>c!=target&&c.Stats.personality!=Library.Actor(Library.Lucy));
+                    OpenCard(third);Click("Tab1");Click("Tanjiro");Click("Done");
+                    Check(third.Stats.overrideOutfitID==null&&CandidateLook.Pending.TryGetValue(third.Stats,out var outfit)&&outfit.WearCoat,"Select suit through the card UI");
+                    Game.Instance.StartCoroutine(Colony(third.Stats.personality.nameStringKey));
+                    Traverse.Create(screen).Method("OnProceed").GetValue();
+                    yield break;
+                }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL embark "+e);}
+            }
+            Debug.Log("[OSC-Test] Finished");Application.Quit();
+        }
+        [HarmonyPatch(typeof(SaveLoader),nameof(SaveLoader.GetSavePrefix)),HarmonyPostfix]
+        static void LocalSave(ref string __result){if(ran)__result=Directory.CreateDirectory(Path.Combine(dir,"saves")).FullName+Path.DirectorySeparatorChar;}
+        [HarmonyPatch(typeof(SaveLoader),nameof(SaveLoader.GetCloudSavePrefix)),HarmonyPostfix]
+        static void CloudSave(ref string __result){if(ran)__result=Directory.CreateDirectory(Path.Combine(dir,"cloud")).FullName+Path.DirectorySeparatorChar;}
+        [HarmonyPatch(typeof(Util),nameof(Util.GetRetiredColoniesFolderName)),HarmonyPostfix]
+        static void TestHistory(ref string __result){if(ran)__result=Path.Combine(dir,"history");}
+        static IEnumerator Colony(string third){
+            yield return new WaitForSecondsRealtime(7f);
+            KButton begin=null;
+            for(int i=0;i<30&&begin==null;i++){
+                yield return new WaitForSecondsRealtime(.35f);
+                var intro=UnityEngine.Object.FindFirstObjectByType<StoryMessageScreen>();
+                if(intro!=null)begin=Traverse.Create(intro).Field<KButton>("button").Value;
+                if(begin==null){
+                    var choices=UnityEngine.Object.FindObjectsByType<TMPro.TextMeshProUGUI>(FindObjectsSortMode.None)
+                        .Where(l=>l.isActiveAndEnabled&&l.text?.Trim()=="开始")
+                        .Select(l=>l.GetComponentInParent<KButton>()).Where(b=>b!=null&&b.isActiveAndEnabled).Distinct().ToList();
+                    if(choices.Count==1)begin=choices[0];
+                }
+            }
+            if(begin!=null){
+                yield return new WaitForSecondsRealtime(1.8f);
+                begin.SignalClick(KKeyCode.Mouse0);
+                yield return new WaitForSecondsRealtime(3.5f);
+            }
+            Check(!ReferenceEquals(begin,null)&&(begin==null||!begin.isActiveAndEnabled),"Opening message dismissed in isolated colony");
+            var actors=Components.LiveMinionIdentities.Items;
+            if(actors.Count==3){
+                var centre=(actors[0].transform.position+actors[1].transform.position+actors[2].transform.position)/3f;
+                CameraController.Instance.SetTargetPos(centre+Vector3.up,3.5f,false);
+                yield return new WaitForSecondsRealtime(1.7f);Snap("arrival");
+                yield return new WaitForSecondsRealtime(1.4f);Snap("live");
+                yield return new WaitForSecondsRealtime(1.1f);Snap("live2");
+                yield return new WaitForSecondsRealtime(.55f);
+            }
+            try {
+                var all=Components.LiveMinionIdentities.Items;
+                Check(all.Count==3,"New colony has 3 live dupes");
+                var actor=all.First(v=>v.nameStringKey==third);
+                var a=actor.GetComponent<Accessorizer>();
+                Check(Look.Current(a).Hair==Library.Preset(Library.Tanjiro).Hair,"Edited starting appearance reaches live dupe");
+                Check(Look.Current(a).Coat==Library.Preset(Library.Tanjiro).Coat&&!actor.GetComponent<WearableAccessorizer>().HasPermitCategoryItem(ClothingOutfitUtility.OutfitType.Clothing,Database.PermitCategory.DupeTops),"Edited coat visible under wardrobe");
+                actor.gameObject.Trigger((int)GameHashes.RefreshUserMenu);
+                var buttons=Traverse.Create(Game.Instance.userMenu).Field<System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<KIconButtonMenu.ButtonInfo,float>>>("buttons").Value;
+                var button=buttons.Last(pair=>pair.Key.text=="复制人工坊").Key;
+                button.onClick();Check(Studio.Current!=null,"Live action button");
+                Click("Lucy");Click("Done");
+                Check(Look.Current(a).Hair==Library.Preset(Library.Lucy).Hair&&actor.nameStringKey==third,"Colony change preserves identity");
+                var pad=GameUtil.GetTelepad(ClusterManager.Instance.GetStartWorld().id).GetComponent<Telepad>();
+                ImmigrantScreen.InitializeImmigrantScreen(pad);
+            }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL live "+e);}
+            yield return new WaitForSecondsRealtime(2f);Snap("printing");yield return new WaitForSecondsRealtime(.5f);
+            try{
+                var target=ImmigrantScreen.instance.GetComponentsInChildren<CharacterContainer>().First(c=>Roster.Standard(c.Stats.personality));
+                OpenCard(target);Check(Studio.Current!=null,"Open from printer");Click("Lucy");Click("Done");
+                Check(CandidateLook.Pending.TryGetValue(target.Stats,out var value)&&value.Hair==Library.Preset(Library.Lucy).Hair,"Print card remembers outfit");
+            }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL printer "+e);}
+            yield return new WaitForSecondsRealtime(.7f);
+            if(ImmigrantScreen.instance!=null)ImmigrantScreen.instance.Deactivate();
+            yield return new WaitForSecondsRealtime(1f);
+            if(!SpeedControlScreen.Instance.IsPaused)SpeedControlScreen.Instance.Pause(false);
+            yield return new WaitForSecondsRealtime(2f);
+            Debug.Log("[OSC-Test] Finished");App.Quit();
+        }
+        static void OpenCard(CharacterContainer target){
+            target.GetComponentsInChildren<Button>().Single(b=>b.name=="OSC_Style").onClick.Invoke();
+        }
+    }
+}

@@ -1,0 +1,19 @@
+*{box-sizing:border-box}
+body{margin:0;color:#fff4d6;text-align:center;background:#272a3e;font:20px "Microsoft YaHei",sans-serif}
+header{margin:30px 48px 0;display:flex;gap:24px;align-items:center;font:700 15px Consolas,"Microsoft YaHei",monospace;letter-spacing:2px;color:#83dddc}
+i{display:block;flex:auto;height:2px;background:#5e6274}
+h1{margin:-40px auto 16px;font-size:44px;letter-spacing:6px;color:#ffdb79;position:relative;background:#272a3e;width:290px;line-height:56px;transform:rotate(-2deg);text-shadow:0 4px 0 #161622}
+main{display:grid;grid-template-columns:repeat(4,1fr);margin:26px 32px 0;isolation:isolate}
+article div{height:316px;position:relative;display:grid;place-items:center;background:linear-gradient(to bottom,#1c345995,transparent 35%,#b1e1de26 77%,#39607891),linear-gradient(#c8f2ed33 1.5px,transparent 1.5px) center / 69px 69px,linear-gradient(90deg,#c8f2ed33 1.5px,transparent 1.5px) center / 69px 69px,radial-gradient(ellipse at center,#86bcbc,#407497 78%);box-shadow:inset 0 4px #161829,inset 0 10px #2e435c,inset 0 -5px #161829,inset 0 -10px #8fdddd}
+article:first-child div{border-left:5px solid #171627}
+article:last-child div{border-right:5px solid #171627}
+article div:before{content:'';position:absolute;inset:17px 12% auto;height:4px;background:#b8fcf4;box-shadow:0 0 9px #aafafc;opacity:.65}
+article div:after{content:'';display:block;width:54%;height:14px;border-radius:50%;position:absolute;bottom:13px;background:#172e4d85}
+svg{width:96%;height:100%;z-index:1;position:relative}
+section{position:relative;background:#3a3b50;border-bottom:4px solid #141522;padding:18px 0;margin:0;box-shadow:inset 0 3px #737889}
+section:before,section:after{position:absolute;content:'';top:42%;left:7%;width:8px;height:8px;border:2px solid #1c1a28;border-radius:50%;background:linear-gradient(135deg,#838492 41%,#242638 42% 56%,#646476 57%)}
+section:after{left:auto;right:7%}
+b{display:block;font-size:26px;letter-spacing:2px}
+small{display:block;letter-spacing:2px;font:700 15px/24px Consolas,monospace;color:#a6dad8}
+@media(max-width:800px){main{grid-template-columns:repeat(2,1fr);gap:14px 0;margin:7px 32px}article div{height:247px;border:none!important}svg{width:218px}b{font-size:22px}section{padding:6px 0}h1{font-size:39px;width:225px;margin-bottom:12px}header{margin:26px 36px 0;font-size:13px}}
+

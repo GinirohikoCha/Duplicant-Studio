@@ -1,0 +1,77 @@
+{
+  "v": 1,
+  "pack": "TanjiroLucy",
+  "title": "炭治郎与露西",
+  "crew": [
+    {
+      "id": "TANJIRO",
+      "name": "灶门炭治郎",
+      "en": "Tanjiro Kamado",
+      "bio": "炭治郎闻得出哪块煤烧得最旺，也闻得出是谁又把饭煮糊了。",
+      "desc": "Tanjiro can smell which lump of coal burns hottest, and who burned dinner again.",
+      "head": 3,
+      "eye": 1,
+      "body": 1,
+      "sex": "Male",
+      "strain": "UglyCrier",
+      "happy": "SuperProductive",
+      "style": 5,
+      "custom": null,
+      "starting": true,
+      "printable": true,
+      "adjust": [
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          100
+        ]
+      ],
+      "outfit": 1
+    },
+    {
+      "id": "LUCY",
+      "name": "露西",
+      "en": "Lucy",
+      "bio": "露西只在乎火箭能不能去月球。工程师问她哪一颗，她愣了一下。",
+      "desc": "Lucy wants a rocket that can reach the moon. The engineer asked her which one.",
+      "head": 1,
+      "eye": 4,
+      "body": 5,
+      "sex": "Female",
+      "strain": "StressVomiter",
+      "happy": "SparkleStreaker",
+      "style": 6,
+      "custom": null,
+      "starting": true,
+      "printable": true,
+      "adjust": [
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          100
+        ]
+      ],
+      "outfit": 2
+    }
+  ]
+}

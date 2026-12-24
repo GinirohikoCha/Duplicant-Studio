@@ -1,0 +1,43 @@
+# 《复制人工坊》工坊更新清单
+
+**主模组只建一个创意工坊物品。** 编辑器、角色包加载器、灶门炭治郎和露西都在 `DuplicantStudio` 里。它不依赖 Dupery Fixed。不要单独上传旧双人包、测试样例或作者工具包。
+
+## 更新已发布的主模组
+
+[复制人工坊 | Duplicant Studio](https://steamcommunity.com/sharedfiles/filedetails/?id=3862144480) 的 Steam 物品 ID 为 `3862144480`，游戏内 `staticID` 为 `OSC.DuplicantStudio`。0.8.0 已用官方上传器提交。从工坊下载的 10 个文件和封面与本地正式版一致。
+
+从 Steam 库「工具」打开 **Oxygen Not Included Uploader**，本机也可以打开[上传器快捷方式](OniUploader.url)。点 **Refresh**，选中原条目，核对物品 ID 后点 **Edit**。请勿再点 **Add**，否则会创建新物品。若列表为空，先核对登录账号。只勾选需要更新的字段。
+
+| 字段 | 选择 |
+| --- | --- |
+| Name | 复制人工坊 \| Duplicant Studio |
+| Update Data | [主模组文件夹](../dist/DuplicantStudio) |
+| Update Preview Image | [游戏内编辑器，含两个内置角色](../dist/in-game-tanjiro.png) |
+| Description | [可直接粘贴的工坊介绍](DuplicantStudio.txt) |
+| Mod Type | new features、ui |
+| DLC Compatibility | Spaced Out! |
+| Visibility | 首次提交后 Steam 返回 Public。此版上传器的编辑窗口没有可见性选项 |
+| 必需物品 | 主模组留空 |
+
+在上传器选目录时，第一层应能看到 `mod.yaml`、`mod_info.yaml`、`DuplicantStudio.dll`、`anim` 和 `strings`。不要选择整个 `dist`、本地安装 ZIP 或 `creator`。
+
+```text
+E:\Project\oni_skin\dist\DuplicantStudio
+E:\Project\oni_skin\dist\in-game-tanjiro.png
+```
+
+1. 按实测环境填写兼容性。已在 U60-766861、启用 Spaced Out! 的环境下测试。纯本体环境尚未单独验证。
+2. 核对文件、标题、说明和分发权限后点击 **Publish!**。若 Steam 提示需要[创意工坊协议](https://steamcommunity.com/sharedfiles/workshoplegalagreement)，由账号所有者阅读并决定是否接受。
+3. 更新成功后用 **View this mod on Steam Workshop** 打开主模组物品页，核对 ID 仍为 `3862144480`，检查封面、描述和版本记录。
+4. 推荐图库顺序为[开局选人](../dist/in-game-cardui.png)、[露西换装](../dist/in-game-lucy.png)、[随机名单](../dist/in-game-pool.png)、[制作新角色](../dist/in-game-creator.png)、[动作对照](../dist/in-game-poses0.png)。最后一张取自测试版的同帧比较，正式版的动作区一次预览一人。
+5. 如展示[按包选择](../dist/in-game-pack-actors.png)、[扩展搭配](../dist/in-game-pack-wardrobe.png)或[整包随机](../dist/in-game-pack-pool.png)，请注明晴空小队和星火小队属于作者示例，默认仅含炭治郎和露西。
+
+## 订阅测试和更新
+
+退出游戏，先将 `mods\Local\DuplicantStudio` 暂时移出模组目录，避免本地版和工坊版重复。订阅主模组，启用后重启，用新测试档检查选人、随机名单、换装、打印舱和读档。后续在原物品上更新，保持 `staticID` 和已有角色、部件 ID 不变。
+
+## 扩展作者怎么依赖主模组
+
+作者可在主菜单通过「制作角色包」导出扩展，再用上传器发布自己的扩展文件夹。在**扩展的物品页**选择 **Add / Remove Required Items**，添加[复制人工坊 | Duplicant Studio](https://steamcommunity.com/sharedfiles/filedetails/?id=3862144480)。确认必需物品列表指向 `3862144480`。依赖方向为「扩展 → 复制人工坊」。主模组的必需物品留空。
+
+[作者指南](../examples/README.md) · [作者工具包](../dist/creator/DuplicantStudio-Authors.zip) · [Steamworks 创意工坊](https://partner.steamgames.com/doc/features/workshop/implementation?l=schinese)

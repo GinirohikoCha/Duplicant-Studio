@@ -1,0 +1,31 @@
+{
+  "Schema": 1,
+  "Requires": "OSC.DuplicantStudio",
+  "Characters": {
+    "CLEARSKIES_BREEZE": {
+      "Name": "Breeze",
+      "NameZh": "小风",
+      "Description": "Breeze sorts the colony's fans by the sounds they make.",
+      "DescriptionZh": "小风能听出每台风扇的型号，偶尔也会给它们伴奏。",
+      "Gender": "NB",
+      "HeadShape": 3,
+      "Eyes": 1,
+      "Hair": 3,
+      "Body": 2,
+      "StressTrait": "UglyCrier",
+      "JoyTrait": "SuperProductive",
+      "Printable": true,
+      "StartingMinion": true
+    },
+    "CLEARSKIES_RAIN": {
+      "Name": "Rain",
+      "NameZh": "小雨",
+      "Description": "Rain forecasts shower time with remarkable accuracy.",
+      "DescriptionZh": "小雨总能准确预报下一场淋浴。",
+      "Hair": 4,
+      "Body": 3,
+      "Eyes": 4,
+      "StartingMinion": false
+    }
+  }
+}

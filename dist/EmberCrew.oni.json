@@ -1,0 +1,143 @@
+{
+  "v": 1,
+  "pack": "EmberCrew",
+  "title": "星火小队",
+  "crew": [
+    {
+      "id": "EMBER",
+      "name": "阿烬",
+      "en": "Ember",
+      "bio": "他能凭声音判断金属的温度。麻烦的是，有时他听到的是午餐铃。",
+      "desc": "Ember can tell the temperature of metal by ear. Sometimes it is just the lunch bell.",
+      "head": 3,
+      "eye": 1,
+      "body": 1,
+      "sex": "Male",
+      "strain": "UglyCrier",
+      "happy": "SuperProductive",
+      "style": 0,
+      "custom": null,
+      "starting": true,
+      "printable": true,
+      "adjust": [
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          100
+        ]
+      ]
+    },
+    {
+      "id": "ORBIT",
+      "name": "星环",
+      "en": "Orbit",
+      "bio": "她给每颗小行星都起了名字，包括口袋里的两颗。",
+      "desc": "Orbit has named every asteroid, including the two in her pocket.",
+      "head": 1,
+      "eye": 4,
+      "body": 5,
+      "sex": "Female",
+      "strain": "StressVomiter",
+      "happy": "SparkleStreaker",
+      "style": 1,
+      "custom": null,
+      "starting": true,
+      "printable": true,
+      "adjust": [
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          100
+        ]
+      ]
+    },
+    {
+      "id": "PIP",
+      "name": "豆苗",
+      "en": "Pipkin",
+      "bio": "她喜欢给幼苗讲睡前故事。最近，幼苗开始点播了。",
+      "desc": "Pipkin reads bedtime stories to seedlings. Lately they have been making requests.",
+      "head": 2,
+      "eye": 2,
+      "body": 4,
+      "sex": "Female",
+      "strain": "BingeEater",
+      "happy": "StickerBomber",
+      "style": 2,
+      "custom": null,
+      "starting": true,
+      "printable": true,
+      "adjust": [
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          100
+        ]
+      ]
+    },
+    {
+      "id": "MIST",
+      "name": "小霁",
+      "en": "Nimbus",
+      "bio": "小霁每天都记录天气，哪怕预报始终是室内晴。",
+      "desc": "Nimbus keeps a weather diary, even when the forecast is always sunny indoors.",
+      "head": 5,
+      "eye": 3,
+      "body": 2,
+      "sex": "NB",
+      "strain": "UglyCrier",
+      "happy": "BalloonArtist",
+      "style": 3,
+      "custom": null,
+      "starting": true,
+      "printable": true,
+      "adjust": [
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          100
+        ]
+      ]
+    }
+  ]
+}

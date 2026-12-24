@@ -1,0 +1,22 @@
+{
+  "name": "oni-skin-studio",
+  "version": "0.8.0",
+  "description": "Duplicant Studio for Oxygen Not Included and character pack authoring tools",
+  "scripts": {
+    "test": "node tests/check.mjs",
+    "build": "node tools/build.mjs",
+    "pretest": "npm run build",
+    "release": "npm test && node tools/release.mjs && node tools/lineup.mjs && pwsh -NoProfile -File tools/build-native.ps1 && node tools/author-kit.mjs"
+  },
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "fflate": "^0.8.4"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "pngjs": "^7.0.0"
+  },
+  "private": true
+}

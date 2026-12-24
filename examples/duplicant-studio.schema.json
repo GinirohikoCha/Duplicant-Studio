@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Duplicant Studio · 角色包 v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["Schema", "Requires", "Characters"],
+  "properties": {
+    "Schema": { "const": 1 },
+    "Requires": { "const": "OSC.DuplicantStudio" },
+    "Characters": {
+      "type": "object", "minProperties": 1, "maxProperties": 128,
+      "propertyNames": { "pattern": "^[A-Za-z][A-Za-z0-9_]{1,95}$" },
+      "additionalProperties": { "$ref": "#/$defs/character" }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "maxLength": 512, "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f<>{}]*$" },
+    "label": { "$ref": "#/$defs/text", "maxLength": 64 },
+    "index": { "type": "integer", "minimum": 1, "maximum": 999 },
+    "character": {
+      "type": "object", "additionalProperties": false, "required": ["Name"],
+      "properties": {
+        "Name": { "$ref": "#/$defs/label", "pattern": "\\S" },
+        "NameZh": { "$ref": "#/$defs/label" },
+        "Description": { "$ref": "#/$defs/text" },
+        "DescriptionZh": { "$ref": "#/$defs/text" },
+        "Gender": { "enum": ["Male", "Female", "NB"], "default": "NB" },
+        "StressTrait": { "enum": ["UglyCrier", "Aggressive", "BingeEater", "StressVomiter"], "default": "UglyCrier" },
+        "JoyTrait": { "enum": ["SuperProductive", "BalloonArtist", "SparkleStreaker", "StickerBomber"], "default": "SuperProductive" },
+        "StartingMinion": { "type": "boolean", "default": true },
+        "Printable": { "type": "boolean", "default": true },
+        "HeadShape": { "$ref": "#/$defs/index", "default": 1 },
+        "Eyes": { "$ref": "#/$defs/index", "default": 1 },
+        "Hair": {
+          "oneOf": [
+            { "$ref": "#/$defs/index" },
+            { "type": "string", "pattern": "^([1-9][0-9]{0,2}|hair_[a-z][a-z0-9_]{1,95})$" }
+          ], "default": 1
+        },
+        "Body": {
+          "oneOf": [
+            { "$ref": "#/$defs/index" },
+            { "type": "string", "pattern": "^([1-9][0-9]{0,2}|torso_[a-z][a-z0-9_]{1,95})$" }
+          ], "default": 1
+        },
+        "HairName": { "$ref": "#/$defs/label" },
+        "BodyName": { "$ref": "#/$defs/label" },
+        "Anim": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,110}$" }
+      }
+    }
+  }
+}

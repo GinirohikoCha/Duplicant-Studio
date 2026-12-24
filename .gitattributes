@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.bytes binary
+*.dll binary
+*.png binary
+*.zip binary
+
+# Keep the unpacked Workshop payload identical to the release archives.
+dist/DuplicantStudio/** -text
+dist/creator/EmberCrew/** -text
