@@ -8,7 +8,7 @@
 
 ### 更新说明和展示图
 
-在物品页「所有者控制 → 编辑标题与描述」中切换语言。标题均为「复制人工坊 | Duplicant Studio」。简体中文和英文正文分开保存，各自在顶部保留对应语言的测试阶段和留言反馈提示。更新后分别检查这两个页面。
+在物品页「所有者控制 → 编辑标题与描述」中切换语言。简体中文标题为「复制人工坊 | Duplicant Studio」，英文标题为「Duplicant Studio」。两种语言的正文分开保存，各自在顶部保留对应语言的测试阶段和留言反馈提示。更新后分别检查这两个页面。
 
 | 语言 | 对应文案 | 公开页面 |
 | --- | --- | --- |
@@ -17,15 +17,29 @@
 
 用「所有者控制 → [添加/编辑图片与视频](https://steamcommunity.com/sharedfiles/managepreviews/?id=3862144480)」管理展示图。说明和图库都可以在物品页编辑，无需重新上传模组。
 
+### 单独更换右侧主封面
+
+右侧方形主封面和左侧轮播图库分开管理。要换成[动态封面](Duplicant-Studio-Cover.gif)，在 Windows 上登录发布此物品的 Steam 账号，用 PowerShell 7 在项目根目录执行以下命令。脚本需要 .NET SDK 和本机《缺氧》的 Steamworks 库。
+
+```powershell
+# 只检查图片、所有权和原封面
+pwsh -File .\tools\workshop-cover.ps1
+
+# 确认后只发布主封面
+pwsh -File .\tools\workshop-cover.ps1 -Publish
+```
+
+[封面脚本](../tools/workshop-cover.ps1)通过《缺氧》上传器的 Steam 接口只更新物品 `3862144480` 的主图。发布前会将原图备份到项目的 `.tmp/workshop-cover/` 子目录，完成后从 Steam 下载主图比对。图片相同时跳过提交。可用 `-Image .\workshop\Duplicant-Studio-Cover.png` 选择[静态版](Duplicant-Studio-Cover.png)，或用 `-GameDir` 指定游戏目录。
+
 ### 更新模组文件
 
 从 Steam 库「工具」打开 **Oxygen Not Included Uploader**，本机也可以打开[上传器快捷方式](OniUploader.url)。点 **Refresh**，选中原条目，核对物品 ID 后点 **Edit**。请勿再点 **Add**，否则会创建新物品。若列表为空，先核对登录账号。只勾选需要更新的字段。
 
 | 字段 | 选择 |
 | --- | --- |
-| Name | 复制人工坊 \| Duplicant Studio |
+| Name | 保留各语言原有标题 |
 | Update Data | [主模组文件夹](../dist/DuplicantStudio) |
-| Update Preview Image | [游戏内编辑器，含两个内置角色](../dist/in-game-tanjiro.png) |
+| Update Preview Image | 只更新模组文件时取消勾选，保留当前主封面。换动图请使用上方的封面脚本。 |
 | Update Details | 只更新文件时取消勾选，避免覆盖英文默认说明。更新说明时按上表分语言保存。 |
 | Mod Type | new features、ui |
 | DLC Compatibility | Base Game、Spaced Out!、The Frosty Planet Pack、The Bionic Booster Pack、The Prehistoric Planet Pack、The Aquatic Planet Pack |
@@ -38,7 +52,6 @@
 
 ```text
 E:\Project\oni_skin\dist\DuplicantStudio
-E:\Project\oni_skin\dist\in-game-tanjiro.png
 ```
 
 1. 勾选上表的六个兼容性标签。两款装扮包没有单独的兼容性标签。保持主模组和通用角色包的 `mod_info.yaml` 不设 `requiredDlcIds` 或 `forbiddenDlcIds`，也不要添加已弃用的 `supportedContent`。在中英文说明中列明[实测范围](../README.md#第一次使用)。
