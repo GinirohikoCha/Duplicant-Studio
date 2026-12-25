@@ -14,6 +14,25 @@ export const styles=[
   {title:'炭治郎',frames:[[116,116,0,-73],[116,116,0,-73],[116,116,-4,-73]]},
   {title:'露西',frames:[[106,116,0,-62],[106,116,0,-62],[110,116,-2,-62]]}
 ]
+// Identify the canvas by its proportions before downsampling. The selected
+// hairstyle belongs to the previous look and must not resize imported PNGs.
+// A square canvas uses the full 116 x 116 head grid in all three views.
+export const squareHairBase=5
+export function hairTemplateBase(sizes){
+  const matches=styles.flatMap((style,index)=>{
+    if(!style)return []
+    let score=0
+    for(const [view,size] of sizes.entries()){
+      if(!size)continue
+      const [w,h]=style.frames[view], [width,height]=size
+      const delta=Math.abs(width-height*w/h)
+      if(delta>1)return []
+      score+=delta/height
+    }
+    return [{index,score}]
+  })
+  return matches.sort((a,b)=>a.score-b.score)[0]?.index??null
+}
 export const skin=['#f6ed96','#ad874c','#daa968','#714736','#916557']
 export const shirts=['#bb3e3d','#366abd','#c0a920','#28ad83','#704889']
 export const eyes=['圆眼','短睫毛','圆粗眉','长睫毛','连眉','浓眉','机械单眼']

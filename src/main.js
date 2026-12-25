@@ -1,5 +1,5 @@
-import {styles,skin,shirts,eyes,stress,joy,gender,initial,duo,outfits,garment,verify,pickFrame,validID} from './model.js'
-import {figure,features} from './figure.js'
+import {styles,skin,shirts,eyes,stress,joy,gender,initial,duo,outfits,garment,verify,pickFrame,validID,hairTemplateBase,squareHairBase} from './model.js'
+import {figure,features,prepareOutfit} from './figure.js'
 import {canvas,loadImage,assemble,hairTemplate,coatTemplate} from './pack.js'
 const $=id=>document.getElementById(id)
 const symbols={
@@ -64,9 +64,21 @@ function crew(){
  $('crew').scrollTop=y;$('crew').scrollLeft=x
  $('add').disabled=project.crew.length===16
 }
+let previewRun=0
 function stage(){
  nameplate()
- $('doll').innerHTML=figure(who(),view,hat,false,pose)
+ const c=who(),seq=++previewRun
+ const paint=()=>{
+   if(seq!==previewRun)return
+   $('doll').innerHTML=figure(c,view,hat,false,pose)
+   $('doll').removeAttribute('aria-busy')
+ }
+ if(c.outfit){
+   $('doll').setAttribute('aria-busy','true')
+   prepareOutfit(c,view).then(paint).catch(e=>{
+     if(seq===previewRun){$('doll').replaceChildren();$('doll').removeAttribute('aria-busy');notify('预览失败 · '+e.message)}
+   })
+ }else paint()
  $('serial').textContent='NO. '+number(index)+'   /   '+viewName()
  for(const el of document.querySelectorAll('[data-view]'))pressed(el,+el.dataset.view===view)
  for(const b of document.querySelectorAll('[data-pose]')){
@@ -200,7 +212,8 @@ function fresh(reset){
  })
 }
 $('reset').onclick=()=>fresh(true)
-async function pngSource(file){
+const imageLimit=512
+async function pngSource(file,dimensions){
  if(!file||file.size>8*1024*1024)throw Error('每张 PNG 最大 8 MB')
  const buf=new DataView(await file.slice(0,24).arrayBuffer())
  if(buf.byteLength<24||buf.getUint32(0)!==0x89504e47||buf.getUint32(4)!==0x0d0a1a0a||Math.max(buf.getUint32(16),buf.getUint32(20))>4096)
@@ -208,7 +221,8 @@ async function pngSource(file){
  const url=URL.createObjectURL(file)
  try{
   const img=await loadImage(url)
-  const scale=Math.min(1,448/Math.max(img.width,img.height))
+  if(dimensions)dimensions.push(img.width,img.height)
+  const scale=Math.min(1,imageLimit/Math.max(img.width,img.height))
   const w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale))
   const ctx=canvas(w,h);ctx.drawImage(img,0,0,w,h)
   const rgba=ctx.getImageData(0,0,w,h).data
@@ -233,9 +247,16 @@ function coatDialog(){
    c.clothes=clothes;c.outfit=3;change()
   })
 }
+async function squarePad(uri){
+ const im=await loadImage(uri)
+ if(im.width===im.height)return uri
+ const n=Math.max(im.width,im.height),ctx=canvas(n,n)
+ ctx.drawImage(im,Math.floor((n-im.width)/2),Math.floor((n-im.height)/2))
+ return ctx.canvas.toDataURL('image/png')
+}
 function pngDialog(){
  const c=who()
- showDialog('导入自绘发型','<p>上传透明底 PNG，按当前发型的模板留白。只选正面时会暂用于全部角度，适合试戴。发布前请补全背面和侧面。</p>'+
+ showDialog('导入自绘发型','<p>保留模板的透明留白。工具按三视图画布识别尺寸，方图使用 116 × 116 的头部坐标。只选正面时会暂用于全部角度。</p>'+
  ['正面（必填）','背面（可选）','朝右侧面（可选）'].map((t,i)=>'<label>'+t+'<input type="file" accept="image/png" id="png'+i+'" '+(i===0?'required':'')+'></label>').join('')+
  '<details><summary>单独绘制帽下发型（可选）</summary><p>三张一起上传，每张与对应常规图使用相同画布。不上传时自动裁去帽沿上方。</p>'+
  ['正面戴帽','背面戴帽','朝右侧面戴帽'].map((t,i)=>'<label>'+t+'<input type="file" accept="image/png" id="png'+(i+3)+'"></label>').join('')+'</details>'+
@@ -243,18 +264,24 @@ function pngDialog(){
    const files=[0,1,2].map(i=>$('png'+i).files[0])
    const caps=[3,4,5].map(i=>$('png'+i).files[0])
    if(caps.some(Boolean)&&(!caps.every(Boolean)||!files.every(Boolean)))throw Error('单独绘制帽下发型时，需同时选择三张常规图和三张帽下图')
-   const front=await pngSource(files[0])
-   const frames=[front,files[1]?await pngSource(files[1]):front,files[2]?await pngSource(files[2]):front]
+   const sizes=files.map(f=>f?[]:null)
+   const frames=await Promise.all(files.map((f,i)=>f?pngSource(f,sizes[i]):null))
+   for(let i=1;i<3;i++)frames[i]??=frames[0]
+   const base=hairTemplateBase(sizes)
    if(caps.every(Boolean)){
      for(let i=0;i<3;i++){
-       const cap=await pngSource(caps[i])
-       const a=await loadImage(frames[i]),b=await loadImage(cap)
-       if(a.width!==b.width||a.height!==b.height)throw Error('帽下图的画布尺寸与对应常规图不符')
+       const size=[],cap=await pngSource(caps[i],size)
+       if(size[0]!==sizes[i][0]||size[1]!==sizes[i][1])throw Error('帽下图的画布尺寸与对应常规图不符')
        frames.push(cap)
      }
    }
-   if(c.style!==4)c.customBase=c.style
-   c.customVersion=3;c.custom=frames;c.style=4;c.adjust=initial().crew[0].adjust;view=0;hat=false;change()
+   // Preserve the canvas on non-template art instead of squeezing it into
+   // whichever stock hairstyle happened to be active before import.
+   const source=base===null?await Promise.all(frames.map(squarePad)):frames
+   const next=base??squareHairBase
+   if(c.style!==4||c.customBase!==next||c.customVersion!==3)c.adjust=initial().crew[0].adjust
+   c.customBase=next;c.customVersion=3;c.custom=source;c.style=4;view=0;hat=false;change()
+   if(base===null)notify('已按原比例补齐透明画布，可在「发型校准」微调')
  })
 }
 $('open').onclick=()=>{$('file').value='';$('file').click()}
@@ -267,7 +294,7 @@ $('file').onchange=async()=>{
    const h=atob(src.split(',')[1].slice(0,32))
    if(h.length!==24||h.charCodeAt(0)!==137||h.slice(1,4)!=='PNG')throw Error('PNG 头部无效')
    const v=new DataView(Uint8Array.from(h,t=>t.charCodeAt(0)).buffer)
-   if(Math.max(v.getUint32(16),v.getUint32(20))>448)throw Error('工程图片尺寸超限')
+   if(Math.max(v.getUint32(16),v.getUint32(20))>imageLimit)throw Error('工程图片尺寸超限')
    await loadImage(src)
   }
   const apply=()=>{project=p;tab='look';status(false);go(0);notify('已打开工程')}

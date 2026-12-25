@@ -1,4 +1,7 @@
-import {geom,pickFrame,skin,shirts,hatCut,garment} from './model.js'
+import {geom,pickFrame,skin,shirts,hatCut} from './model.js'
+
+import {poses,piece} from './preview.js'
+export {prepareOutfit} from './preview.js'
 
 // Independently drawn editor illustration, with a head-centred pixel grid.
 // Custom outfits and hair share the exact same image sources as the exporter.
@@ -34,9 +37,9 @@ export function features(n,side=false,pose=0){
     const brow=pose===2?line('M-7 -13Q-3 -19 5 -17',2.65):brows[n]
     return brow+lashes+pupil
   }
-  if(side)return draw(group('scale(-1 1)',eye(1)))
+  if(side)return draw(group('scale(.9 .9)',eye(1)))
   const bridge=n===5&&pose!==2?path('M-27 -14Q-22 -19 2 -18Q23 -17 27 -14Q20 -10 2 -11Q-19 -11 -27 -14Z','#514c49',1.6):''
-  return draw(group('translate(-20.7 .3) rotate(-6)',eye(-1))+group('translate(20.5 -.7) scale(-1 1)',eye(1))+bridge)
+  return draw(group('translate(-10 2) rotate(-6) scale(.9)',eye(-1))+group('translate(25.5 .4) scale(-.84 .87)',eye(1))+group('translate(7 0) scale(.88 1)',bridge))
 }
 
 function mouth(pose,side){
@@ -46,7 +49,7 @@ function mouth(pose,side){
     path('M-18 -4Q-4 1 16 -5L14 -1Q-2 4 -16 .1Z','#fffbed')+
     line('M-9 -1L-9 2M-2 0V3M6 -1L7 2',1.3)+path('M-9 8Q-1 4 5 9Q-4 11 -9 8','#e47164'))
   if(pose===2)return group(t,path('M-6 3C-6 -6 7 -7 7 2Q7 10 1 10Q-6 10 -6 3',ink,1.7)+path('M-3 7Q2 3 5 7Q1 10 -3 7','#e5716b'))
-  return group(t,solid('M-17 1C-11 -1.7 7 -3.2 16 -.3Q18 1.5 16 2Q-1 .1 -16 3Q-18 3 -17 1Z'))
+  return line(side?'M8 13Q18 8 30 11':'M1 11Q10 18 19 9',1.95)
 }
 
 function glove(open){
@@ -55,38 +58,39 @@ function glove(open){
   return path('M-6 -6L5 -6L6 0Q14 8 10 10Q8 11 5 7Q7 17 2 16Q-1 18 -5 15Q-10 15 -9 8L-6 0Z',gold,2.35)+
     line('M-4 14Q-6 11 -4 7M1 15Q-1 11 1 8M-5 -2L5 -2',1.35)+dark('M-8 7Q-6 15 4 14Q-4 20 -8 12Z')
 }
-const cloth=(c,i,x,y,w,h)=>'<image x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" preserveAspectRatio="none" href="'+garment(c,i)+'"/>'
-function arm(c,sleeve,open){
-  if(c.outfit)return group('translate(-1 0) rotate(40)',cloth(c,3,-7.5,-6,15,40))+
-    group('translate(-18 21) rotate(16)',cloth(c,4,-7.5,-4,15,22))+
-    group('translate(-24 39) rotate(12)',glove(open))
-  return path('M-2 0Q-14 3 -24 21L-29 39L-18 42L-13 24L6 12Z',gold,2.65)+
-   path('M0 -1Q-13 3 -24 21L-13 25L7 10Z',sleeve,2.5)+
-   line('M-19 18L-12 21M-17 16L-11 19',1.15)+dark('M-20 21L-13 25L0 14L1 6L-6 6Z')+
-   group('translate(-24 39) rotate(12)',glove(open))
-}
-function suit(c,view,pose){
- const color=shirts[c.body-1],side=view===2,back=view===1
- const high=pose===1&&!back
- const belt=path('M-20 64Q-7 67 19 64L20 74Q6 79 -20 76Z',gold,2.4)+
-    dark('M-19 66L-13 67L-13 76L-19 75ZM14 66L19 65L19 74L14 75Z')+
-    line('M-14 66L-14 75M13 66L14 74',1.3)+
-    (back?'':group(pair(side?14:3,71),path('M-6 -.5C-6 -9 7 -8 6 0C6 8 -6 8 -6 -.5Z','#ffd765',1.9)+line('M-3 -2L-2 -3',1.1)))
- const shirt=c.outfit?cloth(c,view,-22,27,44,45):path('M-13 35Q-22 41 -20 56L-19 70L19 69Q22 47 12 36Z',color,2.7)+
-     dark('M-18 42L-15 64L-6 65Q-13 58 -12 45L15 48L15 40Z',.23)+
-     line('M-13 49L-10 54M-13 53L-11 56M15 59L13 63',1.2)
- const collar=path('M-19 32L18 32L18 43Q5 49 -18 44Z',gold,2.6)+
-    line('M-13 36L-13 44M-4 37L-4 45M6 38V45M14 37L14 44',1.55)+
-    dark('M-17 34H17V39Q4 44 -17 40Z',.21)
- const legs=solid('M-19 72Q-22 85 -16 90Q-20 98 -20 111C-19 116 -10 116 -10 111Q-10 100 -6 94Q2 96 9 93L13 111C14 116 23 115 23 110L18 88Q22 82 19 71Z')
- const frontOpen=c.style%2===0
- const far=group('translate(13 36) scale(-1 1) rotate('+(high?25:frontOpen?2:-4)+') scale(.93 .95)',arm(c,color,!frontOpen))
- const near=group('translate(-13 37) rotate('+(high?28:frontOpen?-4:2)+') scale(.93 .95)',arm(c,color,frontOpen))
- const sideArm=group('translate(-6 41) rotate('+(high?15:-21)+') scale(.89 .85)',arm(c,color,false))
- const turned=group('translate(5 39) scale(-.84 .84) rotate('+(high?17:-12)+')',arm(c,color,true))
- const tilt=back?0:side?4:c.style%2===0?5:-5
- return draw(group('translate(-4 0)',(side?group('scale(.84 1)',legs):legs)+
-   group('rotate('+tilt+' 0 78)',(side?turned:far)+shirt+belt+(side?sideArm:near)+collar)))
+
+// The foreground shoulder crosses the lower edge of the hair while climbing.
+function body(c,view,head){
+ const color=shirts[c.body-1],side=view===2
+ const art=i=>piece(c,view,i)
+ const buckle=path('M-6 0C-6 -9 6 -8 6 0C6 8 -6 8 -6 0Z','#fabe40',1.8)+line('M-3 -2L-2 -3',1)
+ const collar=path('M-11 29L23 29L23 40Q8 48 -10 41Z','#eba63b',2.2)+
+    line('M-3 33L-3 43M6 34L7 44M16 33L17 42',1.25)+dark('M-10 30H22V37Q4 41 -10 37Z')
+ if(!view){
+  const legs=solid('M-6 68Q-6 80 -8 86L-20 109C-24 117 -15 119 -11 111L-1 91Q8 94 15 92L10 112C9 120 18 120 19 112L26 83L28 68Z')
+  const belt=path('M-6 58Q9 65 27 57L29 70Q13 80 -6 72Z','#eba63b',2.1)+
+    dark('M-5 60L3 63L4 74L-5 72Z')+line('M4 62L5 74M24 60L25 71',1.2)+group(pair(18,68),buckle)
+  const arms=c.outfit?art(1)+art(2)+art(3)+art(4):
+    path('M-5 30Q-31 34 -34 47L-22 48L-5 40ZM20 30Q45 33 48 46L38 47L20 40Z',color,2.2)+
+    line('M-21 36L-17 45M-24 38L-20 46M34 36L31 43M37 37L34 44',1.2)
+  const hands=group('translate(-28 50) rotate(-14) scale(.79 .87)',glove(false))+
+    group('translate(44 50) rotate(1) scale(-.8 .85)',glove(false))
+  const shirt=c.outfit?art(0):path('M-9 34Q-13 46 -6 65L27 64Q28 47 20 33Z',color,2.2)+
+    dark('M-10 36Q-11 46 -7 59L1 61Q-4 48 -2 39Z')+line('M-6 48L-4 52M22 54L20 58',1.3)
+  return draw(legs+arms+hands+shirt+belt+collar)+head
+ }
+ const legs=side?solid('M-6 60Q-13 62 -6 77L-2 83C3 88 6 81 3 76Q16 85 30 75C32 87 39 82 41 74L42 66Q42 58 32 62L26 52Z'):
+   solid('M-11 55Q-24 59 -28 65Q-32 75 -26 73L-18 68Q-23 90 5 84L-2 115C-3 125 7 122 8 116L15 80Q21 74 18 58Z')
+ const far=(c.outfit?art(1)+art(3):path('M-25 30Q-23 44 2 44L5 35L-20 25Z',color,2.1))+
+   group(side?'translate(-26 27) rotate(161) scale(.78)':'translate(-28 32) rotate(210) scale(.72)',glove(false))
+ const near=c.outfit?art(2)+art(4):path(side?'M13 33Q35 34 46 22L50 11L41 8L15 30Z':'M13 35Q38 21 45 4L38 2L10 26Z',color,2.1)
+ const hand=group(side?'translate(44 12) rotate(159) scale(.76)':'translate(42 -1) rotate(186) scale(.71)',glove(false))
+ const shirt=c.outfit?art(0):path('M-16 58Q-13 12 15 30L22 59Z',color,2.2)
+ const belt=path('M-16 52Q-1 47 17 52L16 65Q1 61 -16 65Z','#eba63b',2.2)+
+   dark('M-16 53L-10 51L-10 63L-16 65Z')
+ const turn=side?'translate(8 -2) rotate(-15 0 58)':'rotate(7 0 58)'
+ const neckline=path('M-13 38Q-5 18 17 34L15 40Z','#eba63b',2.2)+line('M-5 29L-3 34M5 28L6 33',1.1)
+ return draw(far+legs+hand)+head+draw(group(turn,neckline)+shirt+group(turn,belt)+near)
 }
 
 function helmet(side,back){
@@ -103,18 +107,16 @@ export function figure(c,view=0,hat=false,thumb=false,pose=0){
   const {left,top,width,height}=geom(c,view)
   const side=view===2,back=view===1,color=skin[c.head-1]
   const uid='cut'+(serial++)
-  const ear=path('M-36 4C-50 -2 -52 19 -37 18Q-33 18 -33 15',color,2.7)+line('M-43 9Q-40 6 -38 11',1.4)
-  const shape='M-39 -20Q-39 -35 -19 -37Q8 -42 29 -37Q36 -35 38 -16Q42 10 36 25C30 36 13 39 -4 38Q-29 37 -34 27Q-40 14 -39 -20Z'
-  const face=draw((back?group('scale(-1 1)',ear):'')+
-    path(shape,color,3.1)+
-    dark('M-36 -25L-24 -31Q-32 24 -13 36Q-29 35 -33 24Q-39 3 -36 -25Z',.24)+
-    (back?'':(side?group('translate(16 1)',ear):ear)+
-    group(side?'translate(25 1)':'translate(6 1)',features(c.eye,side,pose))+mouth(pose,side)))
+  const ear=side?path('M-11 0C-19 -1 -21 15 -8 15',color,1.9):
+    path('M-29 6C-38 4 -40 21 -24 20',color,2.1)
+  const shape='M-31 -20Q-31 -25 -26 -27Q6 -37 26 -33Q33 -25 35 0Q39 23 30 28Q14 37 -17 31Q-25 29 -29 6Q-33 -10 -31 -20Z'
+  const face=draw((side?'':ear)+path(shape,color,2.3)+
+    dark('M-30 -21Q-27 -26 -20 -28Q-22 20 -7 32L-17 30Q-26 28 -30 3Q-32 -12 -30 -21Z',.24)+
+    (back?'':(side?ear:'')+group(side?'translate(8.5 -1)':'translate(0 0)',features(c.eye,side,pose))+mouth(pose,side)))
   const hair='<image x="'+left+'" y="'+top+'" width="'+width+'" height="'+height+'" preserveAspectRatio="none" href="'+pickFrame(c,view,hat)+'"/>'
   const crop='<clipPath id="'+uid+'"><rect x="-135" y="'+hatCut+'" width="270" height="180"/></clipPath>'
-  const lean=thumb?0:side?4:back?0:pose===1?-9:pose===2?9:[-3,5,-6,1,0,-4,3][c.style]
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+(thumb?'-62 -73 124 123':'-94 -88 188 215')+'" fill="none">'+
-    suit(c,view,pose)+group('rotate('+lean+' 0 34)',face+
-    (hat?crop+'<g clip-path="url(#'+uid+')">'+hair+'</g>'+helmet(side,back):hair))+'</svg>'
+  const head=face+(hat?crop+'<g clip-path="url(#'+uid+')">'+hair+'</g>'+helmet(side,back):hair)
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+(thumb?'-68 -82 124 126':'-94 -88 188 215')+'" fill="none">'+
+    group(poses[view].transform,thumb?head:body(c,view,head))+'</svg>'
 }
 let serial=0

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {run,download} from '../tools/browser.mjs'
-import {initial,duo,verify,keyFor,geom} from '../src/model.js'
+import {initial,duo,verify,keyFor,geom,hairTemplateBase,styles} from '../src/model.js'
+import {bodySymbols} from '../src/clothes.js'
 import {symbolID} from '../src/pack.js'
 import {unzipSync,strFromU8} from 'fflate'
 import {PNG} from 'pngjs'
@@ -152,12 +153,82 @@ assert.throws(()=>verify({...initial(),pack:'../bad'}))
 const badCoat=duo()
 badCoat.crew[0].outfit=3
 assert.throws(()=>verify(badCoat))
+// The source template, never the character selected before import, owns
+// the view bounds. Include a different resolution and a front-only upload.
+for(const [i,style] of styles.entries()){
+  if(!style)continue
+  const sizes=style.frames.map(([w,h])=>[w*3,h*3])
+  assert.equal(hairTemplateBase(sizes),i)
+  assert.equal(hairTemplateBase([sizes[0],null,null]),i)
+}
+assert.equal(hairTemplateBase([[464,464],[464,464],[464,464]]),5)
+assert.equal(hairTemplateBase([[240,390],null,null]),null)
+await run(async p=>{
+  const click=s=>p.click(s)
+  await click('[data-tab=tune]')
+  const views=unzipSync(await download(p,'[data-action=template]'))
+  await click('[data-tab=info]');await click('[data-action=fresh]');await click('#ok')
+  await click('[data-tab=look]')
+  for(const base of [0,6]){
+    await click('[data-pick=style][data-val="'+base+'"]')
+    await click('[data-action=png]')
+    for(const [i,name] of ['0-front.png','1-back.png','2-right.png'].entries()){
+      await p.setInputFiles('#png'+i,{name,mimeType:'image/png',buffer:Buffer.from(views[name])})
+    }
+    await click('#ok')
+    const saved=await download(p,'#save'),project=JSON.parse(saved)
+    const c=project.crew[0]
+    assert.equal(c.customBase,5)
+    async function checkViews(){
+      for(const v of [2,1,0]){
+        await click('[data-view="'+v+'"]')
+        const bounds=geom(duo().crew[0],v)
+        assert.deepEqual(geom(c,v),bounds)
+        const image=p.locator('#doll svg image')
+        const {left,top,width,height}=bounds
+        assert.deepEqual(await image.evaluate(el=>['x','y','width','height'].map(k=>+el.getAttribute(k))),[left,top,width,height])
+        assert.ok(await image.getAttribute('href')===c.custom[v])
+      }
+    }
+    await checkViews()
+    await p.setInputFiles('#file',{name:'roundtrip.oni.json',mimeType:'application/json',buffer:saved})
+    await p.getByText('已打开工程',{exact:true}).waitFor()
+    await checkViews()
+    await click('#export');checkPack(await download(p,'#ok'),project)
+  }
+})
 await run(async p=>{
   const click=s=>p.click(s)
   assert.equal(await p.locator('#name').innerText(),'灶门炭治郎')
   assert.equal(await p.locator('.person').count(),2)
   await click('#export')
-  checkPack(await download(p,'#ok'),duo())
+  const pack=await download(p,'#ok')
+  checkPack(pack,duo())
+  // Compare the garment pixels shown in the preview to the corresponding
+  // UV cells in the independently generated game atlas.
+  const files=unzipSync(pack)
+  const atlas=PNG.sync.read(Buffer.from(files[Object.keys(files).find(k=>k.endsWith('_tanjiro_parts.png'))]))
+  const symbols=bodySymbols('',512,344)
+  for(const [v,torso,upper] of [[0,1,0],[2,22,2],[1,20,2]]){
+    await click('[data-view="'+v+'"]')
+    await p.waitForSelector('#doll:not([aria-busy]) svg')
+    const urls=await p.locator('#doll image[transform]').evaluateAll(elements=>elements.map(el=>el.getAttribute('href')))
+    assert.equal(urls.length,5)
+    const pieces=urls.map(url=>PNG.sync.read(Buffer.from(url.split(',')[1],'base64')))
+    for(const [slot,start] of [torso,upper,0].entries()){
+      const {x,y,width,height}=symbols[slot].frames.find(f=>f.start===start)
+      const ref=new PNG({width:width*2,height:height*2})
+      PNG.bitblt(atlas,ref,x*2,y*2,width*2,height*2,0,0)
+      const matching=pieces.filter(piece=>piece.width===ref.width&&piece.height===ref.height)
+      assert.equal(matching.length,slot===0?1:2)
+      // Chromium can round colour channels by one step between a standalone
+      // canvas and the atlas. Alpha, including every silhouette edge, is exact.
+      for(const piece of matching){
+        assert.ok(piece.data.every((value,j)=>Math.abs(value-ref.data[j])<=(j%4===3?0:1)),
+          'Preview disagrees with atlas on view '+v+' slot '+slot)
+      }
+    }
+  }
   await click('[data-crew="1"]')
   assert.equal(await p.locator('#name').innerText(),'露西')
   const coat=unzipSync(await download(p,'[data-action=coatTemplate]'))
@@ -246,4 +317,4 @@ await run(async p=>{
   await p.setViewportSize({width:390,height:840})
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
 })
-console.log('Passed both teams, 6 ZIP exports, outfit/hair PNG round-trips, clothing frame holds, eye clearance, hats, BILD, ANIM, UV and translations.')
+console.log('Passed both teams, 8 ZIP exports, independent hair sizing, preview/atlas pixels, PNG round-trips, clothing frame holds, eye clearance, hats, BILD, ANIM, UV and translations.')
