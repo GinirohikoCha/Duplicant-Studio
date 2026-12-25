@@ -108,7 +108,7 @@ namespace OniStudio {
                     Require(data.Count==3&&data["Characters"]!=null,"Expected only Schema, Requires and Characters");
                     var people=data["Characters"] as JObject;
                     Require(people!=null&&people.Count>0&&people.Count<=128,"Expected 1 to 128 characters");
-                    var pack=new Pack{Id=mod.staticID,Title=mod.staticID==Core?"内置角色":mod.title};
+                    var pack=new Pack{Id=mod.staticID,Title=mod.staticID==Core?Ui.T("内置角色","Built-in"):mod.title};
                     foreach(var entry in people.Properties()) {
                         try {
                             var spec=ReadCharacter(entry.Value as JObject);
@@ -142,7 +142,7 @@ namespace OniStudio {
             Require(new[]{"Male","Female","NB"}.Contains(c.Gender),"Invalid Gender");
             Require(Stress.Contains(c.StressTrait)&&db.traits.TryGet(c.StressTrait)!=null,"Invalid StressTrait");
             Require(Joy.Contains(c.JoyTrait)&&db.traits.TryGet(c.JoyTrait)!=null,"Invalid JoyTrait");
-            bool chinese=Localization.GetLocale()?.Code?.StartsWith("zh",StringComparison.OrdinalIgnoreCase)==true;
+            bool chinese=Ui.Chinese;
             string name=chinese&&!string.IsNullOrWhiteSpace(c.NameZh)?c.NameZh:c.Name;
             string desc=chinese&&!string.IsNullOrWhiteSpace(c.DescriptionZh)?c.DescriptionZh:c.Description;
             var look=new Look { Hair=Part(c.Hair,"hair_",out int hair),Coat=Part(c.Body,"torso_",out int body),
@@ -193,8 +193,8 @@ namespace OniStudio {
             Strings.Add(prefix+".NAME",name);Strings.Add(prefix+".DESC",desc);
             db.Personalities.Add(actor);
             Looks.Add(key,look);Sources.Add(key,pack);pack.Keys.Add(key);
-            if(!int.TryParse(c.Hair,out _)&&!Labels.ContainsKey(look.Hair))Labels[look.Hair]=c.HairName??name;
-            if(!int.TryParse(c.Body,out _)&&!Labels.ContainsKey(look.Coat))Labels[look.Coat]=c.BodyName??name;
+            if(!int.TryParse(c.Hair,out _)&&!Labels.ContainsKey(look.Hair))Labels[look.Hair]=Ui.PartName(c.HairName,name);
+            if(!int.TryParse(c.Body,out _)&&!Labels.ContainsKey(look.Coat))Labels[look.Coat]=Ui.PartName(c.BodyName,name);
         }
     }
     [HarmonyPatch(typeof(MinionStartingStats),nameof(MinionStartingStats.CreateBodyData))]

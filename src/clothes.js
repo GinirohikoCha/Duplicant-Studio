@@ -1,3 +1,4 @@
+import {tr} from './i18n.js'
 // KAnim body_swap slot measurements. Each entry is [start, duration, pivot x,
 // pivot y, width, height, template]. Coordinates are game units, two per pixel.
 // Body poses 5, 12, 24 hold for multiple frame indices. The game supplies the
@@ -41,7 +42,7 @@ export function bodySymbols(suffix,size,top){
      for(let j=i+1;j<i+w&&y<low;j++)y=Math.max(y,heightMap[j])
      if(y<low){low=y;left=i}
    }
-   if(low+f.height+4>size)throw Error('上衣图集超出边界')
+   if(low+f.height+4>size)throw Error(tr('上衣图集超出边界',"The top texture exceeds the atlas bounds."))
    f.x=left+2;f.y=low+2
    heightMap.fill(low+f.height+4,left,left+w)
  }

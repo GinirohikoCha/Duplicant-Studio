@@ -1,14 +1,14 @@
 # 《复制人工坊》工坊更新清单
 
-**主模组只建一个创意工坊物品。** 编辑器、角色包加载器、灶门炭治郎和露西都在 `DuplicantStudio` 里。它不依赖 Dupery Fixed。不要单独上传旧双人包、测试样例或作者工具包。
+**主模组只建一个创意工坊物品。** 游戏内编辑器、角色包加载器、灶门炭治郎、露西和作者工具都在 `DuplicantStudio` 里。不要单独上传旧双人包、测试样例或作者工具包。
 
 ## 更新已发布的主模组
 
-[复制人工坊 | Duplicant Studio](https://steamcommunity.com/sharedfiles/filedetails/?id=3862144480) 的 Steam 物品 ID 为 `3862144480`，游戏内 `staticID` 为 `OSC.DuplicantStudio`。0.8.0 已用官方上传器提交。从工坊下载的 10 个文件和封面与本地正式版一致。
+[复制人工坊 | Duplicant Studio](https://steamcommunity.com/sharedfiles/filedetails/?id=3862144480) 的 Steam 物品 ID 为 `3862144480`，游戏内 `staticID` 为 `OSC.DuplicantStudio`。0.8.1 已在原条目公开更新。订阅安装后的 14 个文件与本地正式版一致。
 
 ### 更新说明和展示图
 
-在物品页「所有者控制 → 编辑标题与描述」中切换语言。每个语言版本单独保存，两边的标题均为「复制人工坊 | Duplicant Studio」。更新后分别检查这两个页面。
+在物品页「所有者控制 → 编辑标题与描述」中切换语言。标题均为「复制人工坊 | Duplicant Studio」。简体中文和英文正文分开保存，各自在顶部保留对应语言的测试阶段和留言反馈提示。更新后分别检查这两个页面。
 
 | 语言 | 对应文案 | 公开页面 |
 | --- | --- | --- |
@@ -32,7 +32,9 @@
 | Visibility | 首次提交后 Steam 返回 Public。此版上传器的编辑窗口没有可见性选项 |
 | 必需物品 | 主模组留空 |
 
-在上传器选目录时，第一层应能看到 `mod.yaml`、`mod_info.yaml`、`DuplicantStudio.dll`、`anim` 和 `strings`。不要选择整个 `dist`、本地安装 ZIP 或 `creator`。
+在上传器选目录时，第一层应能看到 `mod.yaml`、`mod_info.yaml`、`DuplicantStudio.dll`、`anim`、`strings` 和 `Creator`。不要选择整个 `dist`、本地安装 ZIP 或单独的工具目录。
+
+`Creator` 内应有离线素材工具 `ONI-Studio.html`、作者工具包 `DuplicantStudio-Authors.zip` 和两个语言入口 `locale/zh.html`、`locale/en.html`。保留 ZIP 压缩格式，避免游戏把示例识别成已安装的角色包。订阅后，可在[中文「制作角色包」](../dist/in-game-creator.png)或[英文 Create Pack](../dist/in-game-creator-en.png)页面检查底部的工具按钮。
 
 ```text
 E:\Project\oni_skin\dist\DuplicantStudio

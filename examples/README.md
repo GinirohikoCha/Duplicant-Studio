@@ -7,9 +7,11 @@
 | 你想做什么 | 从哪里开始 | 导出结果 |
 | --- | --- | --- |
 | 用现有发型、眼睛、肤色和上衣拼一个新角色 | 游戏主菜单 → 复制人工坊 → 搭配套装 → 制作角色包 | 一个可直接测试的 `Crew_…` 文件夹 |
-| 把自己画的发型和衣服带进游戏 | [下载作者工具包](https://github.com/GinirohikoCha/Duplicant-Studio/blob/main/dist/creator/DuplicantStudio-Authors.zip)，解压后用浏览器打开 `dist/ONI-Studio.html` | 可继续编辑的 `.oni.json` 工程，以及可解压测试的 ZIP |
+| 把自己画的发型和衣服带进游戏 | 游戏主菜单 → 复制人工坊 → 制作角色包 → 打开素材工具 | 可继续编辑的 `.oni.json` 工程，以及可解压测试的 ZIP |
 
-GitHub 文件页上点 **Download raw file** 即可下载。如果单个文件下载失败，可[下载整个项目](https://github.com/GinirohikoCha/Duplicant-Studio/archive/refs/heads/main.zip)，在 `dist/creator` 找到 `DuplicantStudio-Authors.zip`。使用这两种方法做出来的角色都可以作为独立扩展发布到 Steam 创意工坊。
+从 0.8.1 起，订阅主模组就有离线工具。点「工具文件夹」可以找到 `ONI-Studio.html` 和 `DuplicantStudio-Authors.zip`。前者可直接用浏览器打开，后者解压到模组目录外可查看示例、指南和检查脚本。请把自己的工程和素材保存在订阅目录外，以免更新时被覆盖。
+
+未安装游戏时也可[下载作者工具包](https://github.com/GinirohikoCha/Duplicant-Studio/blob/main/dist/creator/DuplicantStudio-Authors.zip)，解压后用浏览器打开 `dist/ONI-Studio.html`。两种方式做出的角色包都可以作为独立扩展发布到 Steam 创意工坊。
 
 ## 第一次用离线素材工具
 
@@ -41,7 +43,7 @@ GitHub 文件页上点 **Download raw file** 即可下载。如果单个文件�
 ## 从游戏里做第一个角色
 
 1. 在游戏主菜单打开「复制人工坊」，在「搭配套装」中选好发型、肤色、眼睛和上衣。可以先点「选择角色」挑一个基础外观。
-2. 点「制作角色包」，输入姓名、简介，选择性别、压力反应、喜悦反应，再选择「开局与打印舱」或「仅打印舱」。点「导出角色包」和「打开文件夹」。
+2. 点「制作角色包」，输入姓名、简介，选择性别、压力反应、喜悦反应，再选择「开局与打印舱」或「仅打印舱」。点「导出角色包」和「导出文件夹」。
 3. Windows 文档目录下的 `Klei\OxygenNotIncluded\mods\config\OSC.DuplicantStudio\Exports\Crew_…` 就是新包。复制整个 `Crew_…` 文件夹到 `Klei\OxygenNotIncluded\mods\Local`，启用扩展并重启。
 4. 主菜单进入「选择角色」，用「全部来源」两侧箭头切换到你的包。点角色试穿，在「随机名单」核对两列开关。「仅打印舱」的角色不会出现在开局选人卡上。
 

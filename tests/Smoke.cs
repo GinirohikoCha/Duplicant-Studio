@@ -188,6 +188,28 @@ namespace OniStudio {
             yield return new WaitForSecondsRealtime(2f);
             Snap("tanjiro");
             yield return new WaitForSecondsRealtime(.6f);
+            if(Environment.GetCommandLineArgs().Contains("-oscTools")){
+                try{
+                    Click("CreatePack");
+                    var folder=Mod.CreatorDirectory;
+                    var buttons=Studio.Current.GetComponentsInChildren<Button>();
+                    Check(buttons.Single(b=>b.name=="OpenTool").interactable&&buttons.Single(b=>b.name=="ToolsFolder").interactable,"Creator links are enabled");
+                    Check(!buttons.Single(b=>b.name=="ShowFolder").interactable,"Empty export directory separate from tools");
+                    Check(File.Exists(Studio.ToolFile)&&new Uri(Path.GetFullPath(Studio.ToolFile)).IsFile,"Offline editor available");
+                    Check(File.Exists(Path.Combine(folder,"DuplicantStudio-Authors.zip")),"Bundled author kit");
+                    Check(CharacterPacks.Packs.Count(p=>p.Id==CharacterPacks.Core)==1&&
+                          !CharacterPacks.Packs.Any(p=>p.Id=="Example.ClearSkies"||p.Id=="OSC.EmberCrew"),"No demo pack installed by creator kit");
+                    Debug.Log("[OSC-Test] Tool "+Studio.ToolFile);
+                }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL creator UI "+e);}
+                yield return new WaitForSecondsRealtime(.7f);Snap("creator-tools");yield return new WaitForSecondsRealtime(.45f);
+                try{
+                    Check(!Studio.Current.GetComponentsInChildren<TMPro.TextMeshProUGUI>().Any(t=>t.isTextTruncated),"Creator labels fit");
+                    Click("OpenTool");
+                    Check(Traverse.Create(Studio.Current).Field<TMPro.TextMeshProUGUI>("message").Value.text.Contains(Ui.T("默认浏览器","Opening your browser")),"OpenTool dispatched");
+                    Click("BackToLooks");
+                }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL creator action "+e);}
+                yield return new WaitForSecondsRealtime(.5f);
+            }
             if(Studio.Current!=null)yield return Poses();
             try {
                 Check(Studio.Current!=null,"Opened editor from menu");

@@ -98,7 +98,10 @@ namespace OniStudio {
             var r=Place(parent,"Label",x,y,w,h);
             var t=r.gameObject.AddComponent<TextMeshProUGUI>();
             if(MenuEntry.Font!=null)t.font=MenuEntry.Font;
-            t.fontSize=size; t.color=color;t.alignment=align;t.richText=false;t.textWrappingMode=TextWrappingModes.NoWrap;
+            t.fontSize=size; t.color=color;
+            if(!Ui.Chinese&&size>=15){
+                t.enableAutoSizing=true;t.fontSizeMax=size;t.fontSizeMin=Math.Max(12,size*.75f);
+            }t.alignment=align;t.richText=false;t.textWrappingMode=TextWrappingModes.NoWrap;
             t.overflowMode=TextOverflowModes.Ellipsis;t.raycastTarget=false;t.text=str;
             return t;
         }
@@ -110,7 +113,7 @@ namespace OniStudio {
             if(text.Length>0)TextAt(r,text,2,0,w-4,h,size,Color.white);
             b.onClick.AddListener(()=>{
                 try{action();}
-                catch(Exception ex){Debug.LogWarning("[DuplicantStudio] "+ex);Current?.Status(ex is InvalidOperationException?ex.Message:"操作失败，请检查部件和配置。",true);}
+                catch(Exception ex){Debug.LogWarning("[DuplicantStudio] "+ex);Current?.Status(ex is InvalidOperationException?ex.Message:Ui.T("操作失败，请检查部件和配置。","Could not apply changes. Check the parts and your settings."),true);}
             });return b;
         }
         void Status(string text,bool alert=false){message.text=text;message.color=alert?Gold:Mint;}
@@ -155,29 +158,29 @@ namespace OniStudio {
             roster=Roster.Current.Clone();
             panel=Frame(transform,"Panel",0,0,1100,732,new Color32(37,46,60,255));
             panel.pivot=panel.anchorMin=panel.anchorMax=new Vector2(.5f,.5f);panel.anchoredPosition=Vector2.zero;Fit();
-            TextAt(panel,"复制人工坊",33,6,225,54,27,Color.white,TextAlignmentOptions.Left).fontStyle=FontStyles.Bold;
+            TextAt(panel,Ui.T("复制人工坊","Duplicant Studio"),30,6,244,54,Ui.Chinese?27:23,Color.white,TextAlignmentOptions.Left).fontStyle=FontStyles.Bold;
             string who=dupe!=null?dupe.GetProperName():stats?.Name;
-            TextAt(panel,previewOnly?"":(starter?"开局  /  ":"换装  /  ")+who,224,8,235,50,16,Pale,TextAlignmentOptions.Left);
+            TextAt(panel,previewOnly?"":(starter?Ui.T("开局  /  ","Start  /  "):Ui.T("换装  /  ","Style  /  "))+who,279,8,208,50,16,Pale,TextAlignmentOptions.Left);
             ButtonAt(panel,"Close","×",1039,12,43,42,Pink,Deactivate,28);
             var stage=Frame(panel,"Chamber",20,68,425,554,new Color32(32,88,108,255),true);
             Frame(stage,"Tag",92,0,241,53,Steel);
             subject=TextAt(stage,"",96,4,233,43,24,Color.white);
             subject.fontStyle=FontStyles.Bold;
-            ButtonAt(stage,"Turn","镜像",18,438,92,45,Steel,()=>preview.FlipX=!preview.FlipX,18);
-            ButtonAt(stage,"Idle","待机",117,438,92,45,Steel,()=>Animate("idle_default"),18);
-            ButtonAt(stage,"Side","侧身",216,438,92,45,Steel,()=>Animate("ladder_idle",.282f),18);
-            freezeLabel=ButtonAt(stage,"Freeze","定格",315,438,92,45,Sea,Freeze,18).GetComponentInChildren<TextMeshProUGUI>();
-            ButtonAt(stage,"Walk","行走",18,490,92,45,Steel,()=>Animate("floor_floor_1_0_loop",.284f),18);
-            ButtonAt(stage,"Bend","弯腰",117,490,92,45,Steel,()=>Animate("idle_slouch"),18);
-            ButtonAt(stage,"Climb","爬梯",216,490,92,45,Steel,()=>Animate("ladder_climb_up_loop",.265f),18);
-            ButtonAt(stage,"Cheer","欢呼",315,490,92,45,Steel,()=>Animate("cheer_loop",.258f),18);
+            ButtonAt(stage,"Turn",Ui.T("镜像","Flip"),18,438,92,45,Steel,()=>preview.FlipX=!preview.FlipX,18);
+            ButtonAt(stage,"Idle",Ui.T("待机","Idle"),117,438,92,45,Steel,()=>Animate("idle_default"),18);
+            ButtonAt(stage,"Side",Ui.T("侧身","Side"),216,438,92,45,Steel,()=>Animate("ladder_idle",.282f),18);
+            freezeLabel=ButtonAt(stage,"Freeze",Ui.T("定格","Freeze"),315,438,92,45,Sea,Freeze,18).GetComponentInChildren<TextMeshProUGUI>();
+            ButtonAt(stage,"Walk",Ui.T("行走","Walk"),18,490,92,45,Steel,()=>Animate("floor_floor_1_0_loop",.284f),18);
+            ButtonAt(stage,"Bend",Ui.T("弯腰","Bend"),117,490,92,45,Steel,()=>Animate("idle_slouch"),18);
+            ButtonAt(stage,"Climb",Ui.T("爬梯","Climb"),216,490,92,45,Steel,()=>Animate("ladder_climb_up_loop",.265f),18);
+            ButtonAt(stage,"Cheer",Ui.T("欢呼","Cheer"),315,490,92,45,Steel,()=>Animate("cheer_loop",.258f),18);
             preview=Portrait(stage,55,74,316,354,.303f);
             preview.AddAnimOverrides(Assets.GetAnim("anim_loco_walk_kanim"));
             preview.AddAnimOverrides(Assets.GetAnim("anim_climb_slow_kanim"));
             message=TextAt(panel,"",28,624,1044,34,16,Mint,TextAlignmentOptions.Left);
             Frame(panel,"Tray",456,68,624,554,new Color32(15,25,36,255));
             ResetLook();Draw();
-            if(Library.Actor(Library.Tanjiro)==null||Library.Actor(Library.Lucy)==null)Status("内置角色加载不完整，请核对复制人工坊文件，并停用旧版双人包。",true);
+            if(Library.Actor(Library.Tanjiro)==null||Library.Actor(Library.Lucy)==null)Status(Ui.T("内置角色加载不完整，请核对复制人工坊文件，并停用旧版双人包。","Missing built-in characters. Check the mod files and disable the old two-character pack."),true);
             Debug.Log("[DuplicantStudio] Screen ready. "+mode+" Parts: "+string.Join(",",choices.Select(l=>l.Count.ToString()).ToArray())+". Actors: "+actors.Count);
         }
         internal KBatchedAnimController Portrait(Transform parent,int x,int y,int w,int h,float scale){
@@ -199,8 +202,8 @@ namespace OniStudio {
             var a=model.GetComponent<Accessorizer>();a.bodyData=data;a.ApplyBodyData(data);
         }
         void Animate(string clip,float scale=.303f){
-            if(preview.GetAnim(clip)==null){Status("当前游戏版本缺少此动作。",true);return;}
-            motion=clip;frozen=false;freezeLabel.text="定格";
+            if(preview.GetAnim(clip)==null){Status(Ui.T("当前游戏版本缺少此动作。","This animation is unavailable in your game version."),true);return;}
+            motion=clip;frozen=false;freezeLabel.text=Ui.T("定格","Freeze");
             preview.animScale=scale;
             preview.Play(clip,KAnim.PlayMode.Loop);preview.SetDirty();
         }
@@ -208,29 +211,29 @@ namespace OniStudio {
             int frames=preview.GetCurrentNumFrames();
             if(frames<=0)return;
             float position=(Mathf.Clamp(preview.currentFrame,0,frames-1)+.1f)/frames;
-            frozen=!frozen;freezeLabel.text=frozen?"继续":"定格";
+            frozen=!frozen;freezeLabel.text=frozen?Ui.T("继续","Resume"):Ui.T("定格","Freeze");
             preview.Play(motion,KAnim.PlayMode.Loop,frozen?0f:1f);
             preview.SetPositionPercent(position);preview.SetDirty();
         }
         void ShowLook(Look next,string name,bool changeCoat=true){
-            if(next==null||!next.Valid()){Status("该套装所需的部件没有载入。",true);return;}
+            if(next==null||!next.Valid()){Status(Ui.T("该套装所需的部件没有载入。","Some parts of this outfit are missing."),true);return;}
             coatSelected=changeCoat;
             look=next.Copy();lookTitle=name;subject.text=name;overwrite=false;Dress(preview,look.Overlay(basis));
         }
         void ResetLook(){
             picked=initialActor;ShowLook(original,previewOnly?picked.Name:stats?.Name??dupe?.GetProperName()??picked.Name,false);
             page=Math.Max(0,choices[category].IndexOf(look.Get(category)))/PerPage;
-            Status(canChoose?"选择角色会按游戏规则重抽特质。只改外观请切换到「搭配套装」。":"点击部件即时试穿，保存的套装可跨存档使用。");
+            Status(canChoose?Ui.T("选择角色会按游戏规则重抽特质。只改外观请切换到「搭配套装」。","Picking a character rerolls traits. To keep the current stats, use Outfits."):Ui.T("点击部件即时试穿，保存的套装可跨存档使用。","Try on parts and save outfits to use across colonies."));
         }
         void ChangeMode(int next){
             mode=next;overwrite=false;
             if(next==0){
                 ResetLook();peoplePage=actorSource=0;
-                if(!canChoose)Status("这里可以预览角色。开局选人卡可指定角色，已有复制人只更改外观。");
+                if(!canChoose)Status(Ui.T("这里可以预览角色。开局选人卡可指定角色，已有复制人只更改外观。","Preview the cast here. Pick a character at game start or change an existing Duplicant’s look."));
             }else if(next==1){
                 page=Math.Max(0,choices[category].IndexOf(look.Get(category)))/PerPage;
-                Status("应用上衣或套装会取下遮挡它的衣橱上装，保留其他装扮和防护服。");
-            }else Status("勾选可随机出现的角色，保存后对之后的候选生效。手动选人不受限制。");
+                Status(Ui.T("应用上衣或套装会取下遮挡它的衣橱上装，保留其他装扮和防护服。","Applying a look removes any wardrobe top covering it. Other equipment stays on."));
+            }else Status(Ui.T("勾选可随机出现的角色，保存后对之后的候选生效。手动选人不受限制。","Choose who can appear in random rolls, then save. Manual picks are unaffected."));
             Draw();
         }
         void Draw(){
@@ -238,19 +241,19 @@ namespace OniStudio {
             subject.text=lookTitle;
             if(content!=null){content.gameObject.SetActive(false);Destroy(content.gameObject);}
             content=Place(panel,"Controls",0,0,1100,732);
-            if(previewOnly)Btn("CreatePack","制作角色包",287,11,164,44,()=>{
-                mode=3;Draw();Status("使用当前试穿的外观创建独立扩展。导出只会在本机生成文件。");
+            if(previewOnly)Btn("CreatePack",Ui.T("制作角色包","Create Pack"),287,11,164,44,()=>{
+                mode=3;Draw();Status(Ui.T("每次导出都会在本机新建一个角色包。点「工具文件夹」可找到作者工具包和示例。","Each export creates a new local pack. Click Tools Folder for the Creator Kit and examples."));
             },mode==3,18);
-            string[] tabs={"选择角色","搭配套装","随机名单"};
+            string[] tabs={Ui.T("选择角色","Characters"),Ui.T("搭配套装","Outfits"),Ui.T("随机名单","Rosters")};
             for(int i=0;i<3;i++){
                 int k=i;Btn("Tab"+i,tabs[i],508+174*i,11,168,44,()=>ChangeMode(k),mode==i,19);
             }
             if(mode==0)People();else if(mode==1)Wardrobe();else if(mode==3)Creator();else Pool();
         }
         void Pager(int current,int total,int y,Action<int> move){
-            Btn("PagePrev","上一页",566,y,113,36,()=>move((current+total-1)%total),false,16).interactable=total>1;
+            Btn("PagePrev",Ui.T("上一页","Previous"),566,y,113,36,()=>move((current+total-1)%total),false,16).interactable=total>1;
             TextAt(content,(current+1)+"   /   "+total,685,y,160,36,17,Color.white);
-            Btn("PageNext","下一页",853,y,113,36,()=>move((current+1)%total),false,16).interactable=total>1;
+            Btn("PageNext",Ui.T("下一页","Next"),853,y,113,36,()=>move((current+1)%total),false,16).interactable=total>1;
         }
         Button Card(string id,string caption,int x,int y,int width,int h,bool selected,Run run,Look outfit,Personality actor=null){
             var b=Btn(id,"",x,y,width,h,run);
@@ -275,34 +278,34 @@ namespace OniStudio {
                 if(pool){poolSource=next;poolPage=0;}
                 else{actorSource=next;peoplePage=0;}
                 Draw();
-                Status("使用左右箭头切换角色来源。"+(pool?"名单勾选在保存后生效。":"点选角色查看外观。"));
+                Status(Ui.T("使用左右箭头切换角色来源。","Use the arrows to switch packs. ")+(pool?Ui.T("名单勾选在保存后生效。","Save the rosters to apply your changes."):Ui.T("点选角色查看外观。","Pick a character to preview.")));
             }
             Btn("SourcePrev","◀",x,79,35,39,()=>Cycle(-1),false,14).interactable=sources.Count>0;
             Btn("SourceNext","▶",x+w-35,79,35,39,()=>Cycle(1),false,14).interactable=sources.Count>0;
-            TextAt(content,active?.Title??"全部来源",x+38,78,w-76,41,17,Mint);
+            TextAt(content,active?.Title??Ui.T("全部来源","All Packs"),x+38,78,w-76,41,17,Mint);
             return visible;
         }
         void People(){
-            TextAt(content,canChoose?"开局候选":"角色图鉴",470,75,164,44,22,Color.white);
+            TextAt(content,canChoose?Ui.T("开局候选","Starting Crew"):Ui.T("角色图鉴","Characters"),470,75,164,44,22,Color.white);
             var visible=FilterBySource(actors,false);
             for(int i=0;i<8&&peoplePage*8+i<visible.Count;i++){
                 var actor=visible[peoplePage*8+i];var outfit=Look.From(MinionStartingStats.CreateBodyData(actor));
                 bool taken=canChoose&&Roll.Taken(card,actor);
-                var button=Card("Actor"+i,taken?"已选  "+actor.Name:actor.Name,470+i%4*149,127+i/4*215,143,207,
+                var button=Card("Actor"+i,taken?Ui.T("已选  ","Taken  ")+actor.Name:actor.Name,470+i%4*149,127+i/4*215,143,207,
                     picked==actor,()=>{
                         picked=actor;ShowLook(outfit,actor.Name);
                         string source=CharacterPacks.Sources.TryGetValue(actor.nameStringKey,out var pack)?pack.Title+"  /  ":"";
-                        Status(source+(canChoose?"选定「"+actor.Name+"」将重抽这张卡的特质和兴趣。":"可切换到「搭配套装」修改或保存这套外观。"));
+                        Status(source+(canChoose?Ui.T("选定「","Choosing ")+actor.Name+Ui.T("」将重抽这张卡的特质和兴趣。"," will reroll this card’s traits and interests."):Ui.T("可切换到「搭配套装」修改或保存这套外观。","Open Outfits to edit or save this look.")));
                         Draw();
                     },outfit,actor);
                 button.interactable=!taken&&outfit.Valid();
             }
             Pager(peoplePage,Math.Max(1,(visible.Count+7)/8),571,p=>{peoplePage=p;Draw();});
-            Btn("Reset","还原",20,664,129,48,()=>{actorSource=peoplePage=0;ResetLook();Draw();});
-            Btn("Edit","搭配套装",733,664,163,48,()=>ChangeMode(1));
-            Btn("Done",canChoose?"选定角色":previewOnly?"完成":"应用外观",907,664,173,48,()=>{
+            Btn("Reset",Ui.T("还原","Reset"),20,664,129,48,()=>{actorSource=peoplePage=0;ResetLook();Draw();});
+            Btn("Edit",Ui.T("搭配套装","Outfits"),733,664,163,48,()=>ChangeMode(1));
+            Btn("Done",canChoose?Ui.T("选定角色","Confirm"):previewOnly?Ui.T("完成","Done"):Ui.T("应用外观","Apply Look"),907,664,173,48,()=>{
                 if(canChoose){
-                    if(card==null||card.Stats!=stats||!Roll.CanSelect(card)||Roll.Taken(card,picked)){Status("候选人已变化，请重新选择。",true);return;}
+                    if(card==null||card.Stats!=stats||!Roll.CanSelect(card)||Roll.Taken(card,picked)){Status(Ui.T("候选人已变化，请重新选择。","The candidates changed. Please select again."),true);return;}
                     if(picked!=stats.personality)Roll.Select(card,picked);
                     Deactivate();
                 }else Apply();
@@ -323,19 +326,19 @@ namespace OniStudio {
                     Card("PackLook"+i,person.Name,499+i*135,79,133,175,Same(extra),()=>{
                         ShowLook(extra,person.Name);
                         page=Math.Max(0,choices[category].IndexOf(look.Get(category)))/PerPage;
-                        Draw();Status("已试穿「"+person.Name+"」。来源为"+CharacterPacks.Sources[key].Title+"。");
+                        Draw();Status(Ui.T("已试穿「","Trying on ")+person.Name+Ui.T("」。来源为"," from ")+CharacterPacks.Sources[key].Title+Ui.T("。","."));
                     },extra,person).interactable=extra!=null;
                     continue;
                 }
                 var outfit=n<1?Library.Preset(n<0?Library.Tanjiro:Library.Lucy):saved[n-1];
-                string title=n<0?"炭治郎":n==0?"露西":"套装 "+n.ToString("00");
+                string title=n<0?Ui.T("炭治郎","Tanjiro"):n==0?Ui.T("露西","Lucy"):Ui.T("套装 ","Outfit ")+n.ToString("00");
                 string id=n<0?"Tanjiro":n==0?"Lucy":"Suit"+n;
                 var b=Card(id,title,499+i*135,79,133,175,n<=0?Same(outfit):n==slot&&Same(outfit),()=>{
                     if(n>0)slot=n;
                     if(outfit==null){SaveSlot();return;}
                     ShowLook(outfit,title);
                     page=Math.Max(0,choices[category].IndexOf(look.Get(category)))/PerPage;
-                    Draw();Status("已试穿「"+title+"」。可继续替换单件。");
+                    Draw();Status(Ui.T("已试穿「","Trying on ")+title+Ui.T("」。可继续替换单件。",". You can still change individual parts."));
                 },outfit);
                 b.interactable=outfit!=null||n>0;
             }
@@ -352,8 +355,8 @@ namespace OniStudio {
                 string item=items[page*PerPage+i];int x=468+151*(i%4),y=311+125*(i/4);
                 bool selected=look.Get(category)==item;
                 var tile=ButtonAt(content,"Part"+i,"",x,y,146,120,selected?Sea:Steel,()=>{
-                    var next=look.Copy();next.Set(category,item);ShowLook(next,"自定义搭配",coatSelected||category==3);Draw();
-                    Status("已更换"+Library.Titles[category]+"。点击空套装可直接保存。");
+                    var next=look.Copy();next.Set(category,item);ShowLook(next,Ui.T("自定义搭配","Custom Look"),coatSelected||category==3);Draw();
+                    Status(Ui.T("已更换","Changed ")+Library.Titles[category]+Ui.T("。点击空套装可直接保存。",". Click an empty slot to save this look."));
                 });
                 tile.GetComponent<Plate>().selected=selected;
                 if(category==0){
@@ -364,18 +367,18 @@ namespace OniStudio {
             }
             Pager(page,Math.Max(1,(items.Count+7)/8),571,p=>{page=p;Draw();});
             Btn("SlotPrev","◀",21,665,41,46,()=>StepSlot(-1));
-            TextAt(content,"套装 "+slot.ToString("00")+(saved[slot-1]==null?"   空":"   已存"),65,665,149,46,17,Gold);
+            TextAt(content,Ui.T("套装 ","Outfit ")+slot.ToString("00")+(saved[slot-1]==null?Ui.T("   空"," · Empty"):Ui.T("   已存"," · Saved")),65,665,149,46,17,Gold);
             Btn("SlotNext","▶",216,665,41,46,()=>StepSlot(1));
-            Btn("Load","读取",267,665,75,46,()=>{ShowLook(saved[slot-1],"套装 "+slot.ToString("00"));page=Math.Max(0,choices[category].IndexOf(look.Get(category)))/8;Draw();}).interactable=saved[slot-1]!=null;
+            Btn("Load",Ui.T("读取","Load"),267,665,75,46,()=>{ShowLook(saved[slot-1],Ui.T("套装 ","Outfit ")+slot.ToString("00"));page=Math.Max(0,choices[category].IndexOf(look.Get(category)))/8;Draw();}).interactable=saved[slot-1]!=null;
             bool random=roster.Outfits.Contains(slot);
-            ButtonAt(content,"RandomSuit",random?"已加入随机搭配":"加入随机搭配",354,665,165,46,random?Sea:Steel,()=>{
+            ButtonAt(content,"RandomSuit",random?Ui.T("已加入随机搭配","In Random Pool"):Ui.T("加入随机搭配","Add to Pool"),354,665,165,46,random?Sea:Steel,()=>{
                 if(!roster.Outfits.Remove(slot))roster.Outfits.Add(slot);
                 var commit=Roster.Current.Clone();commit.Outfits=roster.Outfits.ToList();commit.Save();Draw();
-                Status(random?"该套装已退出随机搭配。":"新生成的普通复制人会从已加入的套装中随机穿一套。");
+                Status(random?Ui.T("该套装已退出随机搭配。","Removed this outfit from the random pool."):Ui.T("新生成的普通复制人会从已加入的套装中随机穿一套。","New regular Duplicants will wear a random outfit from the pool."));
             }).interactable=saved[slot-1]!=null&&saved[slot-1].Valid();
-            Btn("Reset","还原",586,664,123,48,()=>{ResetLook();Draw();});
-            Btn("Save","保存套装",719,664,163,48,SaveSlot);
-            Btn("Done",previewOnly?"完成":"应用外观",892,664,188,48,Apply,true).interactable=previewOnly||Roster.Standard(stats?.personality??initialActor);
+            Btn("Reset",Ui.T("还原","Reset"),586,664,123,48,()=>{ResetLook();Draw();});
+            Btn("Save",Ui.T("保存套装","Save Outfit"),719,664,163,48,SaveSlot);
+            Btn("Done",previewOnly?Ui.T("完成","Done"):Ui.T("应用外观","Apply Look"),892,664,188,48,Apply,true).interactable=previewOnly||Roster.Standard(stats?.personality??initialActor);
         }
         void Head(Transform parent,Look sample,int x,int y,int size){
             if(!sample.Valid())return;
@@ -399,12 +402,12 @@ namespace OniStudio {
         }
         void StepSlot(int delta){
             slot=(slot+delta+5)%6+1;strip=slot<=2?0:1;overwrite=false;Draw();
-            Status(saved[slot-1]==null?"这个位置可以保存当前搭配。":"点击「读取」试穿，点击「保存套装」可覆盖。");
+            Status(saved[slot-1]==null?Ui.T("这个位置可以保存当前搭配。","Save your current look in this empty slot."):Ui.T("点击「读取」试穿，点击「保存套装」可覆盖。","Click Load to try it on, or Save Outfit to overwrite it."));
         }
         void SaveSlot(){
-            if(!overwrite&&saved[slot-1]!=null){overwrite=true;Status("再次点击保存会覆盖套装 "+slot.ToString("00")+"。",true);return;}
+            if(!overwrite&&saved[slot-1]!=null){overwrite=true;Status(Ui.T("再次点击保存会覆盖套装 ","Click Save Outfit again to overwrite Outfit ")+slot.ToString("00")+Ui.T("。","."),true);return;}
             Library.Write(slot,look);saved[slot-1]=look.Copy();overwrite=false;strip=slot<=2?0:1;
-            Draw();Status("已保存到套装 "+slot.ToString("00")+"。可以跨存档使用，也可以设为随机搭配。");
+            Draw();Status(Ui.T("已保存到套装 ","Saved as Outfit ")+slot.ToString("00")+Ui.T("。可以跨存档使用，也可以设为随机搭配。",". You can use it in any save or add it to the random pool."));
         }
         void Pool(){
             var everyone=Roster.All();
@@ -412,7 +415,7 @@ namespace OniStudio {
             for(int j=0;j<2;j++){
                 bool start=j==0;
                 int n=all.Count(p=>(!start||p.startingMinion)&&roster.Allows(p,start));
-                TextAt(content,(start?"开局随机":"打印舱随机")+"  "+n,715+j*177,80,174,43,17,Mint);
+                TextAt(content,(start?Ui.T("开局随机","Game Start"):Ui.T("打印舱随机","Printing Pod"))+"  "+n,715+j*177,80,174,43,17,Mint);
             }
             for(int i=0;i<6&&poolPage*6+i<all.Count;i++){
                 var actor=all[poolPage*6+i];int y=128+i*72;
@@ -422,30 +425,30 @@ namespace OniStudio {
                 TextAt(row.transform,actor.Name,80,4,148,60,18,Color.white,TextAlignmentOptions.Left);
                 for(int j=0;j<2;j++){
                     bool start=j==0,ok=!start||actor.startingMinion,allowed=ok&&roster.Allows(actor,start);
-                    var toggle=ButtonAt(content,(start?"Start":"Print")+i,!ok?"不可用":allowed?"允许":"关闭",730+177*j,y+10,144,48,allowed?Sea:Steel,()=>{
-                        roster.Toggle(actor,start);Status("名单已修改。点击「保存名单」后生效。",true);Draw();
+                    var toggle=ButtonAt(content,(start?"Start":"Print")+i,!ok?Ui.T("不可用","Unavailable"):allowed?Ui.T("允许","On"):Ui.T("关闭","Off"),730+177*j,y+10,144,48,allowed?Sea:Steel,()=>{
+                        roster.Toggle(actor,start);Status(Ui.T("名单已修改。点击「保存名单」后生效。","Roster changed. Click Save Rosters to apply."),true);Draw();
                     },16);
                     toggle.interactable=ok;toggle.GetComponent<Plate>().selected=allowed;
                 }
             }
             Pager(poolPage,Math.Max(1,(all.Count+5)/6),571,p=>{poolPage=p;Draw();});
             var target=poolSource==0?everyone.Where(p=>p.nameStringKey==Library.Tanjiro||p.nameStringKey==Library.Lucy).ToList():all;
-            Btn("OnlyPack",poolSource==0?"只选内置角色":"只选此包",20,664,156,48,()=>{
+            Btn("OnlyPack",poolSource==0?Ui.T("只选内置角色","Built-in Only"):Ui.T("只选此包","This Pack Only"),20,664,156,48,()=>{
                 bool hasStarters=target.Any(p=>p.startingMinion);
                 foreach(var p in everyone){
                     bool keep=target.Contains(p);
                     if(hasStarters&&roster.Allows(p,true)!=keep)roster.Toggle(p,true);
                     if(roster.Allows(p,false)!=keep)roster.Toggle(p,false);
                 }
-                Draw();Status(hasStarters?"只允许这一组普通复制人随机出现。人数不足时可能重复，点击「保存名单」生效。":"此包没有开局角色，已保留开局名单。点击「保存名单」生效。",true);
+                Draw();Status(hasStarters?Ui.T("只允许这一组普通复制人随机出现。人数不足时可能重复，点击「保存名单」生效。","Only this group can roll. Small pools may produce duplicates. Click Save Rosters to apply."):Ui.T("此包没有开局角色，已保留开局名单。点击「保存名单」生效。","No starters in this pack. Kept the existing starting roster. Click Save Rosters to apply."),true);
             }).interactable=target.Count>0;
-            Btn("Allow","全部允许",189,664,151,48,()=>{roster.NoStart.Clear();roster.NoPrint.Clear();Draw();Status("已全选。点击「保存名单」后生效。");});
-            Btn("Reset","撤销修改",729,664,158,48,()=>{roster=Roster.Current.Clone();Draw();Status("已恢复上次保存的名单。");});
-            Btn("SavePool","保存名单",897,664,183,48,()=>{roster.Save();Status("随机名单已保存。下一次生成候选时生效。");},true);
+            Btn("Allow",Ui.T("全部允许","Allow All"),189,664,151,48,()=>{roster.NoStart.Clear();roster.NoPrint.Clear();Draw();Status(Ui.T("已全选。点击「保存名单」后生效。","All enabled. Click Save Rosters to apply."));});
+            Btn("Reset",Ui.T("撤销修改","Undo Changes"),729,664,158,48,()=>{roster=Roster.Current.Clone();Draw();Status(Ui.T("已恢复上次保存的名单。","Restored the last saved rosters."));});
+            Btn("SavePool",Ui.T("保存名单","Save Rosters"),897,664,183,48,()=>{roster.Save();Status(Ui.T("随机名单已保存。下一次生成候选时生效。","Rosters saved. The filters apply to future candidates."));},true);
         }
         void Apply(){
             if(previewOnly){Deactivate();return;}
-            if(receiver==null||(stats!=null&&(card==null||card.Stats!=stats))){Status("目标已改变，请重新选择复制人。",true);return;}
+            if(receiver==null||(stats!=null&&(card==null||card.Stats!=stats))){Status(Ui.T("目标已改变，请重新选择复制人。","The target changed. Select a Duplicant again."),true);return;}
             look.Apply(receiver);
             if(stats!=null){
                 var pending=look.Copy();

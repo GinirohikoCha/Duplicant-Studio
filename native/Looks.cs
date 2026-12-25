@@ -61,7 +61,7 @@ namespace OniStudio {
         }
         public void Apply(Accessorizer target) {
             var parts=Parts();
-            if(parts.Any(a=>a==null))throw new InvalidOperationException("缺少所选部件，请检查模组");
+            if(parts.Any(a=>a==null))throw new InvalidOperationException(Ui.T("缺少所选部件，请检查模组","A selected part is missing. Check your installed mods."));
             // Change only appearance slots. ApplyBodyData on a live dupe would remove the hat and other equipment.
             var prior=parts.Select(p=>target.GetAccessory(p.slot)).ToArray();
             var previousBody=target.bodyData;
@@ -87,16 +87,16 @@ namespace OniStudio {
 
     internal static class Library {
         internal const string Tanjiro="OSC_TANJIROLUCY_TANJIRO", Lucy="OSC_TANJIROLUCY_LUCY";
-        internal static readonly string[] Titles={"发型","眼睛","肤色","上衣"};
+        internal static readonly string[] Titles={Ui.T("发型","Hair"),Ui.T("眼睛","Eyes"),Ui.T("肤色","Skin"),Ui.T("上衣","Tops")};
         static readonly Dictionary<string,string> Names=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase) {
-            {"eyes_001","圆眼"},{"eyes_002","短睫毛"},{"eyes_003","圆粗眉"},{"eyes_004","长睫毛"},
-            {"eyes_005","连眉"},{"eyes_006","浓眉"},{"eyes_007","机械单眼"}
+            {"eyes_001",Ui.T("圆眼","Round Eyes")},{"eyes_002",Ui.T("短睫毛","Short Lashes")},{"eyes_003",Ui.T("圆粗眉","Thick Brows")},{"eyes_004",Ui.T("长睫毛","Long Lashes")},
+            {"eyes_005",Ui.T("连眉","Unibrow")},{"eyes_006",Ui.T("浓眉","Bold Brows")},{"eyes_007",Ui.T("机械单眼","Bionic Eye")}
         };
         public static string Caption(string id) {
-            if(string.IsNullOrEmpty(id))return "未设置";
+            if(string.IsNullOrEmpty(id))return Ui.T("未设置","Not set");
             if(CharacterPacks.Labels.TryGetValue(id,out var name)||Names.TryGetValue(id,out name))return name;
             var suffix=id.Substring(id.LastIndexOf('_')+1);
-            return int.TryParse(suffix,out int n)?"原版  "+n.ToString("00"):suffix;
+            return int.TryParse(suffix,out int n)?Ui.T("原版  ","Base  ")+n.ToString("00"):suffix;
         }
         public static Personality Actor(string id)=>Db.Get().Personalities.GetPersonalityFromNameStringKey(id);
         public static Look Preset(string id) {
@@ -126,11 +126,11 @@ namespace OniStudio {
         public static Look Read(int slot) {
             var file=FilePath(slot);
             if(!File.Exists(file))return null;
-            if(new FileInfo(file).Length>16384)throw new InvalidDataException("方案文件过大");
+            if(new FileInfo(file).Length>16384)throw new InvalidDataException(Ui.T("方案文件过大","Outfit file too large"));
             return JsonConvert.DeserializeObject<Look>(File.ReadAllText(file));
         }
         public static void Write(int slot,Look look) {
-            if(!look.Valid())throw new InvalidOperationException("方案缺少部件");
+            if(!look.Valid())throw new InvalidOperationException(Ui.T("方案缺少部件","This outfit is missing parts."));
             WriteFile(FilePath(slot),look);
         }
         public static Look TryRead(int slot){

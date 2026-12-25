@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {run,download} from '../tools/browser.mjs'
+import {run,download,withPage} from '../tools/browser.mjs'
 import {initial,duo,verify,keyFor,geom,hairTemplateBase,styles} from '../src/model.js'
 import {bodySymbols} from '../src/clothes.js'
 import {symbolID} from '../src/pack.js'
@@ -317,4 +317,37 @@ await run(async p=>{
   await p.setViewportSize({width:390,height:840})
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
 })
-console.log('Passed both teams, 8 ZIP exports, independent hair sizing, preview/atlas pixels, PNG round-trips, clothing frame holds, eye clearance, hats, BILD, ANIM, UV and translations.')
+await withPage(async p=>{
+  const file=new URL('../dist/ONI-Studio.html',import.meta.url).href
+  const lang=()=>p.locator('html').getAttribute('lang')
+  await p.goto(file)
+  assert.equal(await lang(),'en')
+  assert.equal(await p.locator('#name').innerText(),'Tanjiro Kamado')
+  const ui=async()=>{
+    const text=await p.locator('body').innerText()
+    assert.doesNotMatch(text.replace('中文',''),/\p{Script=Han}/u)
+  }
+  for(const tab of ['look','tune','info']){
+    await p.click('[data-tab='+tab+']')
+    await ui()
+  }
+  await p.click('[data-action=fresh]');await p.click('#ok')
+  await p.fill('[data-bind=en]','Nell')
+  await p.fill('[data-bind=desc]','Gardener')
+  const before=await download(p,'#save')
+  await p.click('#language')
+  assert.equal(await lang(),'zh-CN')
+  await p.click('#language')
+  assert.equal(await lang(),'en')
+  assert.ok((await download(p,'#save')).equals(before))
+  await p.click('[data-tab=look]')
+  for(const s of ['[data-action=png]','[data-action=coatPNG]','#export','#help']){
+    await p.click(s);await ui();await p.click('#close')
+  }
+  await p.click('#export');checkPack(await download(p,'#ok'),JSON.parse(before))
+  await p.goto(file+'#zh');await p.reload();assert.equal(await lang(),'zh-CN')
+  await p.goto(file+'#en');await p.reload();assert.equal(await lang(),'en')
+  await p.setViewportSize({width:375,height:810})
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+},'en-US')
+console.log('Passed both teams, 9 ZIP exports, independent hair sizing, preview/atlas pixels, PNG round-trips, clothing frame holds, eye clearance, hats, BILD, ANIM, UV, Chinese and English UI.')

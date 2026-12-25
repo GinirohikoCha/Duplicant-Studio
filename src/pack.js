@@ -1,3 +1,4 @@
+import {tr} from './i18n.js'
 import {strToU8,zipSync} from 'fflate'
 import {keyFor,geom,pickFrame,hatCut,verify,garment,styles,outfits} from './model.js'
 import {bodySymbols} from './clothes.js'
@@ -102,7 +103,7 @@ export async function assemble(project){
     const suffix='_osc_'+(symbolID(key)>>>0).toString(16),id='hair'+suffix
     const clothing=c.outfit?bodySymbols(suffix,512,344):[]
     for(const symbol of [key,id,'hat_'+id,base+'_kanim',...clothing.map(s=>s.id)]){
-      if(hashes.has(symbolID(symbol)))throw Error('部件 ID 冲突，请更换角色 ID')
+      if(hashes.has(symbolID(symbol)))throw Error(tr('部件 ID 冲突，请更换角色 ID',"Part ID conflict. Change the character ID."))
       hashes.add(symbolID(symbol))
     }
     people[key]={Name:c.en,NameZh:c.name,Description:c.desc,DescriptionZh:c.bio,
@@ -122,7 +123,7 @@ export function coatTemplate(c){
   for(const [i,name] of ['0-front','1-back','2-right','3-upper','4-lower'].entries()){
     entries[name+'.png']=Uint8Array.from(atob(garment(target,i).split(',')[1]),x=>x.charCodeAt(0))
   }
-  entries['README.txt']=strToU8('0 正面、1 背面、2 朝右侧面、3 上臂袖、4 前臂袖。\r\n保持各张画布比例和关节留白，使用透明 PNG。在外观里选择「导入上衣」并按顺序选择 5 张图。\r\n躯干采用 1:1，上臂袖 1:2，前臂袖 6:7。领口、腰带和手套由游戏提供。')
+  entries['README.txt']=strToU8(tr('0 正面、1 背面、2 朝右侧面、3 上臂袖、4 前臂袖。\r\n保持各张画布比例和关节留白，使用透明 PNG。在外观里选择「导入上衣」并按顺序选择 5 张图。\r\n躯干采用 1:1，上臂袖 1:2，前臂袖 6:7。领口、腰带和手套由游戏提供。',"0 front, 1 back, 2 right side, 3 upper sleeve, 4 lower sleeve. Keep the template margins and transparency. Use square torso images, 1:2 upper sleeves and 6:7 lower sleeves. The game adds the collar, belt and gloves. Go to Look > Import top to import these five files."))
   return zipSync(entries,{level:1})
 }
 export function hairTemplate(c){
@@ -133,6 +134,6 @@ export function hairTemplate(c){
     const pixels=atob(pickFrame(c,i%3,i>=3).split(',')[1])
     entries[name+'.png']=Uint8Array.from(pixels,x=>x.charCodeAt(0))
   }
-  entries['README.txt']=strToU8('0 正面，1 背面，2 朝右侧面。保留透明背景，每张仅画发型。\r\n可另画 3、4、5 对应正、背、侧的帽下版，保持与各自的常规版同尺寸、同位置。\r\n在复制人工坊选择「导入 PNG」，按相应顺序选取图片，再用「发型校准」逐个方向试戴。没提供帽下版时会自动裁切。')
+  entries['README.txt']=strToU8(tr('0 正面，1 背面，2 朝右侧面。保留透明背景，每张仅画发型。\r\n可另画 3、4、5 对应正、背、侧的帽下版，保持与各自的常规版同尺寸、同位置。\r\n在复制人工坊选择「导入 PNG」，按相应顺序选取图片，再用「发型校准」逐个方向试戴。没提供帽下版时会自动裁切。',"0 front, 1 back, 2 right side. Draw only the hair on a transparent canvas. Optional files 3, 4 and 5 are hat versions with the same dimensions. Use Look > Import PNG, then adjust each direction in Hair Fit. Without hat images, the editor clips hair at the brim."))
   return zipSync(entries,{level:1})
 }

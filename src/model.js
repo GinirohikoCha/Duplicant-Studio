@@ -1,3 +1,4 @@
+import {tr} from './i18n.js'
 const oldStyles=[
   // sprite width, height, optical center offset x, top relative to head center (game pixels)
   {title:'熔火镜',frames:[[96,89,-2,-76],[92,95,-1,-76],[93,91,-6,-76]]},
@@ -71,23 +72,23 @@ export const validID=s=>typeof s==='string' && /^[A-Za-z][A-Za-z0-9_]{0,31}$/.te
 const plain=(s,max)=>typeof s==='string'&&s.length<=max&&s.trim().length&& !/[\u0000-\u001f\u007f-\u009f{}<>]/.test(s)
 const num=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
 export function verify(p){
-  if(!p||p.v!==1||!Array.isArray(p.crew)||!num(p.crew.length,1,16))throw Error('请选择本编辑器保存的工程文件，人数应为 1 至 16 人')
-  if(!validID(p.pack)||/^(con|prn|aux|nul|com\d|lpt\d|DuplicantStudio)$/i.test(p.pack))throw Error('模组 ID 需以英文字母开头，仅含字母、数字、下划线，最长 32 位，且不能使用保留名')
-  if(!plain(p.title,48))throw Error('请填写模组名，不能含换行或花括号')
+  if(!p||p.v!==1||!Array.isArray(p.crew)||!num(p.crew.length,1,16))throw Error(tr('请选择本编辑器保存的工程文件，人数应为 1 至 16 人',"Choose a project saved in this editor with 1 to 16 Duplicants."))
+  if(!validID(p.pack)||/^(con|prn|aux|nul|com\d|lpt\d|DuplicantStudio)$/i.test(p.pack))throw Error(tr('模组 ID 需以英文字母开头，仅含字母、数字、下划线，最长 32 位，且不能使用保留名',"Use a unique mod ID of up to 32 letters, digits or underscores, starting with a letter. Avoid reserved names."))
+  if(!plain(p.title,48))throw Error(tr('请填写模组名，不能含换行或花括号',"Enter a pack title without line breaks or braces."))
   const keys=new Set()
   for(const c of p.crew){
-    if(!validID(c?.id)||keys.has(c.id.toUpperCase()))throw Error('角色 ID 无效或重复，请检查角色档案')
+    if(!validID(c?.id)||keys.has(c.id.toUpperCase()))throw Error(tr('角色 ID 无效或重复，请检查角色档案',"Invalid or duplicate character ID. Check Profile."))
     keys.add(c.id.toUpperCase())
-    if(!plain(c.name,20)||!plain(c.en,40)||!plain(c.bio,180)||!plain(c.desc,300))throw Error(c.id+' 的名字或简介无效，请检查空白、换行和花括号')
+    if(!plain(c.name,20)||!plain(c.en,40)||!plain(c.bio,180)||!plain(c.desc,300))throw Error(c.id+tr(' 的名字或简介无效，请检查空白、换行和花括号'," has an invalid name or bio. Check for empty fields, line breaks or braces."))
     if(![c.head,c.body].every(n=>num(n,1,5))||!num(c.eye,1,7)||!num(c.style,0,styles.length-1)||
       !Object.hasOwn(gender,c.sex)||!Object.hasOwn(stress,c.strain)||!Object.hasOwn(joy,c.happy)||
       !num(c.customBase??0,0,c.customVersion===3?styles.length-1:3)||c.customBase===4||typeof c.printable!=='boolean'||typeof c.starting!=='boolean'||![c.sex,c.strain,c.happy].every(t=>typeof t==='string'))
-      throw Error(c.id+' 的角色设置无效')
-    if(!Array.isArray(c.adjust)||c.adjust.length!==3||!c.adjust.every(a=>Array.isArray(a)&&a.length===3&&num(a[0],-25,25)&&num(a[1],-25,25)&&num(a[2],60,140)))throw Error('发型位置超出范围')
-    if(c.custom!==null && (!Array.isArray(c.custom)||![3,6].includes(c.custom.length)||!c.custom.every(pngData)))throw Error('发型数据不是有效 PNG')
+      throw Error(c.id+tr(' 的角色设置无效'," has invalid settings."))
+    if(!Array.isArray(c.adjust)||c.adjust.length!==3||!c.adjust.every(a=>Array.isArray(a)&&a.length===3&&num(a[0],-25,25)&&num(a[1],-25,25)&&num(a[2],60,140)))throw Error(tr('发型位置超出范围',"Hair adjustment is out of range."))
+    if(c.custom!==null && (!Array.isArray(c.custom)||![3,6].includes(c.custom.length)||!c.custom.every(pngData)))throw Error(tr('发型数据不是有效 PNG',"Invalid hair PNG."))
     if(!num(c.outfit??0,0,3)||(c.outfit===3&&!c.clothes)||
-      (c.clothes!=null&&(!Array.isArray(c.clothes)||c.clothes.length!==5||!c.clothes.every(pngData))))throw Error('上衣需要三张躯干和两张袖子 PNG')
-    if(c.style===4&&!c.custom)throw Error('缺少导入的发型素材')
+      (c.clothes!=null&&(!Array.isArray(c.clothes)||c.clothes.length!==5||!c.clothes.every(pngData))))throw Error(tr('上衣需要三张躯干和两张袖子 PNG',"A top needs three torso images and two sleeve PNGs."))
+    if(c.style===4&&!c.custom)throw Error(tr('缺少导入的发型素材',"Imported hair is missing."))
   }
 }
 export function geom(c,view){

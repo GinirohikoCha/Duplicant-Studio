@@ -7,3 +7,6 @@
 # Keep the unpacked Workshop payload identical to the release archives.
 dist/DuplicantStudio/** -text
 dist/creator/EmberCrew/** -text
+# Preserve the packaged editor byte-for-byte when checking out the standalone copy.
+dist/ONI-Studio.html -text whitespace=cr-at-eol
+dist/DuplicantStudio/Creator/ONI-Studio.html whitespace=cr-at-eol

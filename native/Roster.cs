@@ -39,7 +39,7 @@ namespace OniStudio {
         }
         public void Save(){
             foreach(bool starter in new[]{true,false})
-                if(!All(starter).Any(p=>Allows(p,starter)))throw new InvalidOperationException("开局和打印舱名单都需要至少一名普通复制人。");
+                if(!All(starter).Any(p=>Allows(p,starter)))throw new InvalidOperationException(Ui.T("开局和打印舱名单都需要至少一名普通复制人。","Keep at least one regular Duplicant in each roster for the start and the Printing Pod."));
             Library.WriteFile(FileName,this);current=Clone();
         }
         public Look RandomSuit(){

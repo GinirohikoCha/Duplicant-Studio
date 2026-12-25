@@ -1,10 +1,10 @@
 import {chromium} from 'playwright-core'
 import {existsSync} from 'node:fs'
-export async function withPage(action){
+export async function withPage(action,locale='zh-CN'){
   const browser=await chromium.launch(process.env.CHROME_PATH?
     {executablePath:process.env.CHROME_PATH}:existsSync(chromium.executablePath())?{}:{channel:'chrome'})
   try{
-    const page=await browser.newPage({viewport:{width:1380,height:860}})
+    const page=await browser.newPage({locale,viewport:{width:1380,height:860}})
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     page.setDefaultTimeout(8000)

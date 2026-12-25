@@ -35,10 +35,51 @@ foreach($file in $expected[3..($expected.Count-1)]){
     [void](New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to))
     Copy-Item -LiteralPath (Join-Path $assets $file) -Destination $to -Force
 }
+# Keep the examples zipped so the game only discovers the main mod.
+$creator=Join-Path $dir 'Creator'
+[void](New-Item -ItemType Directory -Force -Path $creator)
+$kit=Join-Path $root 'dist\creator\DuplicantStudio-Authors.zip'
+$editor=Join-Path $root 'dist\ONI-Studio.html'
+function Get-ArchiveHashes([string]$Path) {
+    $archive=[IO.Compression.ZipFile]::OpenRead($Path)
+    $hashes=@{}
+    try {
+        foreach($entry in $archive.Entries){
+            if(!$entry.Name){continue}
+            $stream=$entry.Open()
+            try { $hashes.Add($entry.FullName.Replace('/','\'),(Get-FileHash -InputStream $stream).Hash) }
+            finally { $stream.Dispose() }
+        }
+    } finally { $archive.Dispose() }
+    return $hashes
+}
+$contents=Get-ArchiveHashes $kit
+if ($contents['dist\ONI-Studio.html'] -ne (Get-FileHash -LiteralPath $editor).Hash -or
+    !$contents['examples\README.md'] -or ($contents.Keys -match '\.dll$')) {
+    throw 'Rebuild the author kit with node tools/author-kit.mjs before packaging.'
+}
+Copy-Item -LiteralPath $editor,$kit -Destination $creator -Force
+$expected+=@('Creator\ONI-Studio.html','Creator\DuplicantStudio-Authors.zip')
+$localeDir=Join-Path $creator 'locale'
+[void](New-Item -ItemType Directory -Force -Path $localeDir)
+foreach($language in 'zh','en'){
+    $launch='<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../ONI-Studio.html#'+$language+'"><title>Duplicant Studio</title>'
+    [IO.File]::WriteAllText((Join-Path $localeDir "$language.html"),$launch,[Text.UTF8Encoding]::new($false))
+    $expected+="Creator\locale\$language.html"
+}
 $files=Get-ChildItem -LiteralPath $dir -File -Force -Recurse | ForEach-Object { $_.FullName.Substring($dir.Length+1) }
 if(Compare-Object -ReferenceObject $expected -DifferenceObject $files){throw 'Unexpected files in the main mod. Check the output folder.'}
 if(!$TestBuild){
+    $binary=[IO.File]::ReadAllBytes($output)
+    if([Text.Encoding]::Latin1.GetString($binary).Replace("`0",'').Contains('[OSC-Test]')){throw 'Test code in release DLL'}
     $zip=Join-Path $root 'dist\DuplicantStudio.zip'
     Compress-Archive -LiteralPath $dir -DestinationPath $zip -Force
+    $packed=Get-ArchiveHashes $zip
+    if($packed.Count -ne $expected.Count){throw 'Unexpected release archive contents'}
+    foreach($file in $expected){
+        if($packed["DuplicantStudio\$file"] -ne (Get-FileHash -LiteralPath (Join-Path $dir $file)).Hash){
+            throw "Release archive mismatch: $file"
+        }
+    }
 }
 Write-Output $output

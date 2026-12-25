@@ -2,7 +2,7 @@
 
 复制人工坊是《缺氧》（Oxygen Not Included）的游戏内角色编辑器。你可以开局直接选人，给已有的复制人换发型、搭衣服，还能分别设置开局和打印舱会随机刷出谁。自己捏的角色可以打包分享给其他玩家。
 
-内置《鬼灭之刃》的灶门炭治郎和《赛博朋克：边缘行者》的露西。只需订阅这一个模组，无需 Dupery Fixed。
+内置《鬼灭之刃》的灶门炭治郎和《赛博朋克：边缘行者》的露西。订阅后自带离线素材工具和作者工具包。
 
 **[在 Steam 创意工坊订阅](https://steamcommunity.com/sharedfiles/filedetails/?id=3862144480)** · [本地安装包](dist/DuplicantStudio.zip) · [角色包制作指南](examples/README.md) · [作者工具包](dist/creator/DuplicantStudio-Authors.zip)
 
@@ -16,7 +16,7 @@
 2. 在主菜单打开 **「复制人工坊」**，进入「搭配套装」。试试先选炭治郎，再从「上衣」里挑露西的「月白夹克」，点「行走」或「爬梯」看看效果。
 3. 喜欢这套搭配就点带 **＋** 的空位保存。进入存档后，选中一名普通复制人，打开「复制人工坊」，选中刚才的套装，再点「应用外观」。
 
-**兼容性**　v0.8.0 已在 Windows、游戏版本 U60-766861、启用 Spaced Out! 的环境下测试。纯本体尚未单独验证。
+**兼容性**　v0.8.1 已在 Windows、游戏版本 U60-766861、启用 Spaced Out! 的环境下测试。纯本体尚未单独验证。
 
 <details>
 <summary>手动安装或从旧版升级</summary>
@@ -25,7 +25,7 @@
 
 - **手动安装**　下载 [DuplicantStudio.zip](dist/DuplicantStudio.zip)，解压到 `mods\Local`。确认能直接找到 `mods\Local\DuplicantStudio\mod.yaml`，再到游戏里启用并重启。
 - **切换到 Steam 版**　先将 `mods\Local\DuplicantStudio` 移出模组目录，避免同时加载两个版本。
-- **从旧双人包升级**　将 `mods\Local\TanjiroLucy` 移出模组目录。新版沿用两名角色及其部件的 ID。如果其他模组仍依赖 Dupery Fixed，可以保留它。
+- **从旧双人包升级**　将 `mods\Local\TanjiroLucy` 移出模组目录。新版沿用两名角色及其部件的 ID。
 
 </details>
 
@@ -63,14 +63,18 @@
 
 1. 从**主菜单**进入「复制人工坊」，在「搭配套装」里选好外观，点「制作角色包」。
 2. 给角色起个名字，选好性别、压力反应和喜悦反应，再选「开局与打印舱」或「仅打印舱」。简介可以留空。
-3. 点「导出角色包」→「打开文件夹」。把整个 `Crew_…` 文件夹复制到 Windows「文档」下的 `Klei\OxygenNotIncluded\mods\Local`。
+3. 点「导出角色包」→「导出文件夹」。把整个 `Crew_…` 文件夹复制到 Windows「文档」下的 `Klei\OxygenNotIncluded\mods\Local`。
 4. 在游戏中同时启用「复制人工坊」和新角色包，重启后进入「选择角色」，用「全部来源」旁的箭头找到自己的包。
 
-[查看导出界面](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-creator.png) · [按角色包查找人物](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-pack-actors.png) · [试穿扩展部件](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-pack-wardrobe.png)
+[制作角色包（中文界面）](dist/in-game-creator.png) · [Create Pack (English UI)](dist/in-game-creator-en.png) · [按角色包查找人物](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-pack-actors.png) · [试穿扩展部件](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-pack-wardrobe.png)
 
 ### 自己画发型和衣服
 
-下载并解压[作者工具包](dist/creator/DuplicantStudio-Authors.zip)，用浏览器打开里面的 `dist/ONI-Studio.html`。工具可以离线使用。想先看看做好的角色，点右上角「打开」，选 `dist/EmberCrew.oni.json`。
+从 0.8.1 开始，素材工具随主模组安装。进入**主菜单 → 复制人工坊 → 制作角色包 → 打开素材工具**，默认浏览器会打开本机的编辑器，离线也能用。游戏设置为中文时显示中文，其他语言使用英文。单独打开工具时跟随浏览器语言，右上角可以切换中英文。
+
+点「工具文件夹」可找到 `ONI-Studio.html` 和完整的 `DuplicantStudio-Authors.zip`。Windows 订阅版通常在「文档」下的 `Klei\OxygenNotIncluded\mods\Steam\3862144480\Creator`。把压缩包解压到模组目录外，点编辑器右上角「打开」，选择解压后的 `dist/EmberCrew.oni.json` 就能查看示例。自己的工程也请保存在订阅目录外，以免更新时被覆盖。
+
+未安装游戏也可以[单独下载作者工具包](dist/creator/DuplicantStudio-Authors.zip)，解压后打开 `dist/ONI-Studio.html`。
 
 1. 在「角色档案」点「新建单人小队」，填写角色资料。开始前记得保存原工程。
 2. 在「发型校准」下载发型模板，在「外观 → 上衣」下载衣服模板。用绘图软件在原画布上绘制透明 PNG。发型要画正面、背面和朝右侧面，衣服还要把上臂袖和前臂袖分开画。

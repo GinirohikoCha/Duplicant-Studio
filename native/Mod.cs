@@ -6,9 +6,11 @@ using UnityEngine;
 
 namespace OniStudio {
     public sealed class Mod : KMod.UserMod2 {
+        internal static string CreatorDirectory {get; private set;}
         public override void OnLoad(Harmony harmony) {
             base.OnLoad(harmony);
-            Debug.Log("[DuplicantStudio] Loaded 0.8.0 on "+KleiVersion.ChangeList);
+            CreatorDirectory=System.IO.Path.Combine(mod.ContentPath,"Creator");
+            Debug.Log("[DuplicantStudio] Loaded 0.8.1 on "+KleiVersion.ChangeList);
         }
     }
 
@@ -27,7 +29,7 @@ namespace OniStudio {
                 bg.colorStyleSetting=___normalButtonStyle;
                 bg.ApplyColorStyleSetting();
                 var label=button.GetComponentInChildren<LocText>();
-                label.text="复制人工坊"; label.fontSize=14; Font=label.font;
+                label.text=Ui.T("复制人工坊","Duplicant Studio"); label.fontSize=Ui.Chinese?14:13; Font=label.font;
                 button.transform.SetSiblingIndex(Math.Max(0,button.transform.GetSiblingIndex()-2));
                 Debug.Log("[DuplicantStudio] Main menu ready");
             } catch(Exception ex) { Debug.LogWarning("[DuplicantStudio] Menu: "+ex); }
@@ -42,7 +44,7 @@ namespace OniStudio {
             dupe.Subscribe((int)GameHashes.RefreshUserMenu, _=> {
                 if(dupe==null || Game.Instance==null || dupe.GetComponent<Accessorizer>()==null)return;
                 Game.Instance.userMenu.AddButton(dupe.gameObject,new KIconButtonMenu.ButtonInfo(
-                   "action_follow_cam","复制人工坊",()=>Studio.Open(dupe),tooltipText:"试穿并应用外观，保留技能和属性"));
+                   "action_follow_cam",Ui.T("复制人工坊","Duplicant Studio"),()=>Studio.Open(dupe),tooltipText:Ui.T("试穿并应用外观，保留技能和属性","Preview and apply a look without changing skills or attributes.")));
             });
         }
     }
@@ -71,7 +73,7 @@ namespace OniStudio {
                 if(existing!=null)existing.gameObject.SetActive(false); return;
             }
             if(existing!=null){existing.gameObject.SetActive(true);existing.SetAsLastSibling();return;}
-            var button=Studio.ButtonAt(root,"OSC_Style",Roll.IsStarter(card)?"选人":"换装",0,0,74,32,Studio.Pink,()=>{
+            var button=Studio.ButtonAt(root,"OSC_Style",Roll.IsStarter(card)?Ui.T("选人","Choose"):Ui.T("换装","Style"),0,0,74,32,Studio.Pink,()=>{
                 if(card==null||card.Stats==null)return;
                 var anim=Traverse.Create(card).Field<KBatchedAnimController>("animController").Value;
                 if(anim!=null)Studio.Open(null,card,anim.GetComponent<Accessorizer>());
