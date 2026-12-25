@@ -6,7 +6,9 @@
 
 **[在 Steam 创意工坊订阅](https://steamcommunity.com/sharedfiles/filedetails/?id=3862144480)** · [本地安装包](dist/DuplicantStudio.zip) · [角色包制作指南](examples/README.md) · [作者工具包](dist/creator/DuplicantStudio-Authors.zip)
 
-![游戏内的搭配套装界面。左侧预览炭治郎的动作，右侧可以试穿露西的造型或单独更换发型、眼睛、肤色和上衣。](dist/in-game-tanjiro.png)
+[![搭配套装实机截图，左侧预览炭治郎，右侧选择发型、眼睛、肤色和上衣。](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-tanjiro.png)](dist/in-game-tanjiro.png)
+
+点击截图可查看仓库原图。如果单个文件下载失败，可以[从 GitHub 下载完整项目](https://github.com/GinirohikoCha/Duplicant-Studio/archive/refs/heads/main.zip)。解压后，截图和安装包在 `dist` 里，作者工具包在 `dist/creator` 里。
 
 ## 第一次使用
 
@@ -33,14 +35,14 @@
 
 | 想做什么 | 在哪里操作 |
 | --- | --- |
-| 指定开局人选 | 在普通复制人的[开局卡片](dist/in-game-chosen.png)点「选人」→「选择角色」，点头像后选「选定角色」。其他卡片已选的人会显示为灰色。 |
+| 指定开局人选 | 在普通复制人的[开局卡片](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-chosen.png)点「选人」→「选择角色」，点头像后选「选定角色」。其他卡片已选的人会显示为灰色。 |
 | 给打印舱候选人换装 | 在候选卡上点「换装」，选好造型后点「应用外观」。 |
 | 给已有复制人换装 | 在殖民地里选中普通复制人，从操作菜单打开「复制人工坊」。换装会保留姓名、技能和属性。 |
 | 看衣服动起来的效果 | 在预览区切换待机、行走、侧身、弯腰、爬梯或欢呼。点「镜像」换方向，点「定格」可在同一帧对比两套衣服。 |
 
 | 开局选人 | 给露西搭配套装 |
 | :---: | :---: |
-| [![开局选人时预览炭治郎](dist/in-game-cardui.png)](dist/in-game-cardui.png) | [![露西的发型和服装预览](dist/in-game-lucy.png)](dist/in-game-lucy.png) |
+| [![开局选人时预览炭治郎](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-cardui.png)](dist/in-game-cardui.png) | [![露西的发型和服装预览](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-lucy.png)](dist/in-game-lucy.png) |
 
 ## 谁会随机出现，穿哪一套？
 
@@ -53,7 +55,7 @@
 
 | 分别设置开局和打印舱名单 | 只从示例扩展「星火小队」里选人 |
 | :---: | :---: |
-| [![随机名单中的两列开关](dist/in-game-pool.png)](dist/in-game-pool.png) | [![以星火小队示例包为来源筛选随机名单](dist/in-game-pack-pool.png)](dist/in-game-pack-pool.png) |
+| [![随机名单中的两列开关](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-pool.png)](dist/in-game-pool.png) | [![以星火小队示例包为来源筛选随机名单](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-pack-pool.png)](dist/in-game-pack-pool.png) |
 
 ## 做一个自己的角色包
 
@@ -64,7 +66,18 @@
 3. 点「导出角色包」→「打开文件夹」。把整个 `Crew_…` 文件夹复制到 Windows「文档」下的 `Klei\OxygenNotIncluded\mods\Local`。
 4. 在游戏中同时启用「复制人工坊」和新角色包，重启后进入「选择角色」，用「全部来源」旁的箭头找到自己的包。
 
-[查看导出界面](dist/in-game-creator.png) · [按角色包查找人物](dist/in-game-pack-actors.png) · [试穿扩展部件](dist/in-game-pack-wardrobe.png)
+[查看导出界面](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-creator.png) · [按角色包查找人物](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-pack-actors.png) · [试穿扩展部件](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-pack-wardrobe.png)
+
+### 自己画发型和衣服
+
+下载并解压[作者工具包](dist/creator/DuplicantStudio-Authors.zip)，用浏览器打开里面的 `dist/ONI-Studio.html`。工具可以离线使用。想先看看做好的角色，点右上角「打开」，选 `dist/EmberCrew.oni.json`。
+
+1. 在「角色档案」点「新建单人小队」，填写角色资料。开始前记得保存原工程。
+2. 在「发型校准」下载发型模板，在「外观 → 上衣」下载衣服模板。用绘图软件在原画布上绘制透明 PNG。发型要画正面、背面和朝右侧面，衣服还要把上臂袖和前臂袖分开画。
+3. 回到「外观」点「导入 PNG」和「导入上衣」，切换正面、侧面、背面和戴帽预览。需要微调时，去「发型校准」单独调整每个方向。
+4. 点「导出角色包」，设置独有的模组 ID，下载 ZIP。再点「保存工程」保留可继续修改的 `.oni.json`。解压 ZIP，把含 `mod.yaml` 的文件夹放进 `mods\Local`，重启游戏后检查走路和爬梯动作。
+
+[查看素材工具界面](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/studio.png) · [查看模板尺寸、导入顺序和发布步骤](examples/README.md)
 
 ### 分享到 Steam 创意工坊
 
@@ -94,7 +107,7 @@
 pwsh -NoProfile -File .\tools\validate.ps1 .\examples\MyFirstPack
 ```
 
-[透明 PNG 模板](dist/TanjiroLucy-art.zip) · [内置角色编辑工程](dist/TanjiroLucy.oni.json) · [三视图与戴帽对照](dist/TanjiroLucy-views.png) · [角色清单格式](examples/duplicant-studio.schema.json)
+[透明 PNG 模板](dist/TanjiroLucy-art.zip) · [内置角色编辑工程](dist/TanjiroLucy.oni.json) · [三视图与戴帽对照](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/TanjiroLucy-views.png) · [角色清单格式](examples/duplicant-studio.schema.json)
 
 </details>
 
@@ -140,6 +153,6 @@ npm run release
 
 下列动作对照图取自测试版。每组按原版复制人、炭治郎、露西排列，正式版一次预览一人。
 
-[待机与爬梯](dist/in-game-poses0.png) · [侧脸和背面](dist/in-game-poses1.png) · [挥手与屈臂](dist/in-game-poses2.png) · [跑动和工作](dist/in-game-poses3.png) · [殖民地实拍](dist/in-game-colony.png)
+[待机与爬梯](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-poses0.png) · [侧脸和背面](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-poses1.png) · [挥手与屈臂](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-poses2.png) · [跑动和工作](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-poses3.png) · [殖民地实拍](https://cdn.jsdelivr.net/gh/GinirohikoCha/Duplicant-Studio@6376c7fe8ccd22f6c16925f691631707fb679706/dist/in-game-colony.png)
 
 </details>
