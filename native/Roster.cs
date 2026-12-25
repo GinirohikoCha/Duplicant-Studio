@@ -44,9 +44,25 @@ namespace OniStudio {
         }
         public Look RandomSuit(){
             if(Outfits.Count==0)return null;
-            int id=Outfits[UnityEngine.Random.Range(0,Outfits.Count)];
-            if(id<1||id>6)return null;
-            var suit=Library.TryRead(id);return suit!=null&&suit.Valid()?suit:null;
+            // Saved outfits are shared by colonies with different content. Try
+            // slots without replacement and leave unavailable outfits intact.
+            var slots=Outfits.Where(id=>id>=1&&id<=6).Distinct().ToList();
+            while(slots.Count>0){
+                int i=UnityEngine.Random.Range(0,slots.Count);
+                var suit=Library.TryRead(slots[i]);
+                if(suit!=null&&suit.Valid())return suit;
+                slots.RemoveAt(i);
+            }
+            return null;
+        }
+        internal Personality FilterRoll(Personality rolled,bool starter){
+            // ONI has already chosen the model and filtered by the current
+            // save's DLC. A roster exclusion must not turn a dupe into a bot.
+            if(Allows(rolled,starter))return rolled;
+            var candidates=Db.Get().Personalities.GetAll(true,starter)
+                .Where(p=>Standard(p)&&Allows(p,starter)).ToList();
+            // Another save may have allowed only characters from a missing pack.
+            return candidates.Count==0?rolled:candidates[UnityEngine.Random.Range(0,candidates.Count)];
         }
     }
 
@@ -71,13 +87,9 @@ namespace OniStudio {
     [HarmonyPatch(typeof(Database.Personalities),nameof(Database.Personalities.GetRandom),new[]{typeof(List<Tag>),typeof(bool),typeof(bool)})]
     internal static class Filter {
         static void Postfix(List<Tag> models,bool onlyEnabledMinions,bool onlyStartingMinions,ref Personality __result){
-            if(Roll.Generating==null||!onlyEnabledMinions||!models.Contains(GameTags.Minions.Models.Standard))return;
+            if(Roll.Generating==null||!onlyEnabledMinions||models==null||!models.Contains(GameTags.Minions.Models.Standard))return;
             if(Roll.Chosen!=null&&Roll.Target==Roll.Generating){__result=Roll.Chosen;return;}
-            var roster=Roster.Current;
-            if(roster.Allows(__result,onlyStartingMinions))return;
-            var candidates=Db.Get().Personalities.GetAll(true,onlyStartingMinions)
-                .Where(p=>models.Contains(p.model)&&roster.Allows(p,onlyStartingMinions)).ToList();
-            if(candidates.Count>0)__result=candidates[UnityEngine.Random.Range(0,candidates.Count)];
+            __result=Roster.Current.FilterRoll(__result,onlyStartingMinions);
         }
     }
     [HarmonyPatch(typeof(CharacterContainer),"SetAnimator")]
@@ -92,7 +104,7 @@ namespace OniStudio {
     [HarmonyPatch(typeof(CharacterContainer),"UpdateDefaultOutfitSelector")]
     internal static class DefaultOutfit {
         static bool Prefix(CharacterContainer __instance,ref int ___outfitSelectorIndex,KBatchedAnimController ___animController){
-            if(!CandidateLook.Pending.TryGetValue(__instance.Stats,out var look)||!look.WearCoat)return true;
+            if(__instance.Stats==null||!CandidateLook.Pending.TryGetValue(__instance.Stats,out var look)||!look.WearCoat)return true;
             ___outfitSelectorIndex=-1;
             Traverse.Create(__instance).Method("RefreshOutfitSelector").GetValue();
             if(___animController!=null)Look.RevealCoat(___animController.gameObject);

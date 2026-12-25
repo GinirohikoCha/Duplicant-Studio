@@ -4,7 +4,7 @@
 
 ## 更新已发布的主模组
 
-[复制人工坊 | Duplicant Studio](https://steamcommunity.com/sharedfiles/filedetails/?id=3862144480) 的 Steam 物品 ID 为 `3862144480`，游戏内 `staticID` 为 `OSC.DuplicantStudio`。0.8.1 已在原条目公开更新。订阅安装后的 14 个文件与本地正式版一致。
+[复制人工坊 | Duplicant Studio](https://steamcommunity.com/sharedfiles/filedetails/?id=3862144480) 的 Steam 物品 ID 为 `3862144480`，游戏内 `staticID` 为 `OSC.DuplicantStudio`。发布 0.8.2 时，在原条目更新主模组和兼容性标签，核对订阅安装后的 14 个文件。
 
 ### 更新说明和展示图
 
@@ -28,7 +28,7 @@
 | Update Preview Image | [游戏内编辑器，含两个内置角色](../dist/in-game-tanjiro.png) |
 | Update Details | 只更新文件时取消勾选，避免覆盖英文默认说明。更新说明时按上表分语言保存。 |
 | Mod Type | new features、ui |
-| DLC Compatibility | Spaced Out! |
+| DLC Compatibility | Base Game、Spaced Out!、The Frosty Planet Pack、The Bionic Booster Pack、The Prehistoric Planet Pack、The Aquatic Planet Pack |
 | Visibility | 首次提交后 Steam 返回 Public。此版上传器的编辑窗口没有可见性选项 |
 | 必需物品 | 主模组留空 |
 
@@ -41,7 +41,7 @@ E:\Project\oni_skin\dist\DuplicantStudio
 E:\Project\oni_skin\dist\in-game-tanjiro.png
 ```
 
-1. 按实测环境填写兼容性。已在 U60-766861、启用 Spaced Out! 的环境下测试。纯本体环境尚未单独验证。
+1. 勾选上表的六个兼容性标签。两款装扮包没有单独的兼容性标签。保持主模组和通用角色包的 `mod_info.yaml` 不设 `requiredDlcIds` 或 `forbiddenDlcIds`，也不要添加已弃用的 `supportedContent`。在中英文说明中列明[实测范围](../README.md#第一次使用)。
 2. 核对文件、标题、说明和分发权限后点击 **Publish!**。若 Steam 提示需要[创意工坊协议](https://steamcommunity.com/sharedfiles/workshoplegalagreement)，由账号所有者阅读并决定是否接受。
 3. 更新成功后用 **View this mod on Steam Workshop** 打开主模组物品页，核对 ID 仍为 `3862144480`，检查封面、描述和版本记录。
 4. 推荐图库顺序为[开局选人](../dist/in-game-cardui.png)、[露西换装](../dist/in-game-lucy.png)、[随机名单](../dist/in-game-pool.png)、[制作新角色](../dist/in-game-creator.png)、[动作对照](../dist/in-game-poses0.png)。最后一张取自测试版的同帧比较，正式版的动作区一次预览一人。

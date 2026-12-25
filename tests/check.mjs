@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {run,download,withPage} from '../tools/browser.mjs'
 import {initial,duo,verify,keyFor,geom,hairTemplateBase,styles} from '../src/model.js'
 import {bodySymbols} from '../src/clothes.js'
 import {symbolID} from '../src/pack.js'
 import {unzipSync,strFromU8} from 'fflate'
 import {PNG} from 'pngjs'
+
+// Empty DLC restrictions are ONI's default for the base game and every pack.
+function checkDlcMetadata(yaml){
+  assert.doesNotMatch(yaml,/^\s*(?:supportedContent|requiredDlcIds|forbiddenDlcIds)\s*:/im)
+}
+for(const file of ['native','examples/MyFirstPack','examples/StudioExample']){
+  checkDlcMetadata(readFileSync(file+'/mod_info.yaml','utf8'))
+}
 
 // Test the exported alpha, independently of the seam interpolation in fit.js.
 // Three cross sections catch both a straight tube in a bent slot and a sleeve
@@ -55,6 +64,7 @@ function checkPack(bytes,project){
   assert.equal(manifest.Schema,1)
   assert.equal(manifest.Requires,'OSC.DuplicantStudio')
   assert.match(strFromU8(at('mod.yaml')), /OSC\.DuplicantStudio/)
+  checkDlcMetadata(strFromU8(at('mod_info.yaml')))
   assert.ok(!at('PERSONALITIES.json')&&!Object.keys(files).some(f=>f.endsWith('.dll')))
   const json=manifest.Characters
   assert.equal(Object.keys(json).length,project.crew.length)

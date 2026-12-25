@@ -1,6 +1,6 @@
 {
   "name": "oni-skin-studio",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Duplicant Studio for Oxygen Not Included and character pack authoring tools",
   "scripts": {
     "test": "node tests/check.mjs",

@@ -26,6 +26,9 @@ namespace OniStudio {
             button.onClick.Invoke();
         }
         static void Snap(string name){
+            // The DLC matrix runs in a hidden game window, which may have a
+            // portrait render target bound instead of the full screen.
+            if(Environment.GetCommandLineArgs().Contains("-oscDlc"))return;
             var studio=Studio.Current;
             if(studio!=null&&studio.transform.Find("Panel").gameObject.activeInHierarchy)
                 studio.StartCoroutine(CapturePanel(name,(RectTransform)studio.transform.Find("Panel")));
@@ -154,8 +157,50 @@ namespace OniStudio {
             }
             UnityEngine.Object.Destroy(board.gameObject);panel.SetActive(true);
         }
+        static void CheckDlc(){
+            Debug.Log("[OSC-Test] Active content "+DlcManager.GetActiveContentLetters()+" "+string.Join(",",DlcManager.GetActiveDLCIds()));
+            var people=Db.Get().Personalities.GetAll(true,false);
+            var standard=Roster.All(true);
+            var tanjiro=Library.Actor(Library.Tanjiro);
+            var lucy=Library.Actor(Library.Lucy);
+            Check(standard.Contains(tanjiro)&&standard.Contains(lucy)&&Roster.All().All(Roster.Standard),"Regular roster and built-ins");
+            var filtered=new Roster{
+                NoStart=standard.Where(p=>p!=tanjiro).Select(p=>p.nameStringKey).ToList(),
+                NoPrint=Roster.All().Where(p=>p!=lucy).Select(p=>p.nameStringKey).ToList()
+            };
+            Check(standard.All(p=>filtered.FilterRoll(p,true)==tanjiro)&&
+                  Roster.All().All(p=>filtered.FilterRoll(p,false)==lucy),"Filtered rolls preserve the standard model");
+            var robots=people.Where(p=>p.model==GameTags.Minions.Models.Bionic).ToList();
+            Debug.Log("[OSC-Test] Bionic count "+robots.Count);
+            Check(robots.All(p=>filtered.FilterRoll(p,false)==p&&filtered.FilterRoll(p,true)==p&&!Roster.All().Contains(p)),"Bionic rolls unchanged");
+            filtered.NoStart.Add(tanjiro.nameStringKey);
+            Check(filtered.FilterRoll(lucy,true)==lucy,"Unavailable roster keeps the game roll");
+            var valid=Library.Preset(Library.Lucy);
+            var export=Studio.ExportPack(valid,new CharacterSpec{Name="DLC Test"});
+            var metadata=File.ReadAllText(Path.Combine(export,"mod_info.yaml"));
+            Check(!metadata.Contains("DlcIds")&&!metadata.Contains("supportedContent"),"Export has no DLC restrictions");
+            var missing=valid.Copy(); missing.Hair="hair_osc_not_installed";
+            Library.WriteFile(Path.Combine(Library.Storage,"look-5.json"),missing);
+            Library.Write(6,valid);
+            filtered.Outfits.Add(5);
+            Check(filtered.RandomSuit()==null,"Missing parts keep the default outfit");
+            filtered.Outfits.Add(6);
+            Check(Enumerable.Range(0,24).All(_=>filtered.RandomSuit()?.Hair==valid.Hair)&&Library.Read(5).Hair==missing.Hair,"Only loaded outfits roll and missing slots are preserved");
+            MenuEntry.Entry.SignalClick(KKeyCode.Mouse0);
+            Click("Lucy");Click("Walk");Click("Tab2");Click("Tab0");Click("Actor0");Click("Tab1");Click("Tanjiro");
+            Check(Look.Current(Studio.Current.GetComponentInChildren<Accessorizer>()).Coat==Library.Preset(Library.Tanjiro).Coat,"DLC preview and roster tabs");
+            Click("Close");
+        }
         static IEnumerator Exercise(){
             yield return new WaitForSecondsRealtime(4f);
+            if(Environment.GetCommandLineArgs().Contains("-oscDlc")){
+                try{CheckDlc();}catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL DLC "+e);}
+                if(!Environment.GetCommandLineArgs().Contains("-oscCards")){
+                    Debug.Log("[OSC-Test] Finished");Application.Quit();yield break;
+                }
+                yield return new WaitForSecondsRealtime(.5f);
+                yield return NewColony();yield break;
+            }
             if(Environment.GetCommandLineArgs().Contains("-oscReimport")){
                 try{
                     var item=Roster.All().Single(a=>a.Name=="麦穗");
@@ -308,6 +353,26 @@ namespace OniStudio {
         }
         [HarmonyPatch(typeof(MinionSelectScreen),"OnSpawn"),HarmonyPostfix]
         static void OnCards(MinionSelectScreen __instance){if(ran)__instance.StartCoroutine(Cards(__instance));}
+        static string UiPath(Transform item){
+            var path=item.name;
+            for(var node=item.parent;node!=null;node=node.parent)path=node.name+"/"+path;
+            return path;
+        }
+        static bool Reachable(Button button){
+            var rect=(RectTransform)button.transform;
+            var events=UnityEngine.EventSystems.EventSystem.current;
+            var pointer=new UnityEngine.EventSystems.PointerEventData(events);
+            var hits=new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+            foreach(var point in new[]{Vector2.zero,new Vector2(-.38f,.35f),new Vector2(.38f,.35f),new Vector2(-.38f,-.35f),new Vector2(.38f,-.35f)}){
+                pointer.position=RectTransformUtility.WorldToScreenPoint(null,rect.TransformPoint(rect.rect.center+Vector2.Scale(rect.rect.size,point)));
+                events.RaycastAll(pointer,hits);
+                if(hits.Count==0||hits[0].gameObject!=button.gameObject){
+                    Debug.Log("[OSC-Test] Blocked at "+pointer.position+" "+string.Join(", ",hits.Take(3).Select(h=>UiPath(h.gameObject.transform))));
+                    return false;
+                }
+            }
+            return true;
+        }
         static IEnumerator Cards(MinionSelectScreen screen){
             yield return new WaitForSecondsRealtime(3f);Snap("cards");yield return new WaitForSecondsRealtime(.5f);
             CharacterContainer target=null;
@@ -333,23 +398,37 @@ namespace OniStudio {
             yield return new WaitForSecondsRealtime(.45f);
             try{
                 var all=screen.GetComponentsInChildren<CharacterContainer>();
+                if(Environment.GetCommandLineArgs().Contains("-oscDlc")){
+                    Check(Roster.All().All(p=>string.IsNullOrEmpty(p.requiredDlcId)||Game.IsDlcActiveForCurrentSave(p.requiredDlcId)),"Roster uses this save's DLC");
+                    if(Game.IsDlcActiveForCurrentSave("DLC3_ID")){
+                        var card=all[0];
+                        var models=Traverse.Create(card).Field<System.Collections.Generic.List<Tag>>("permittedModels");
+                        var old=models.Value;
+                        try{
+                            models.Value=new System.Collections.Generic.List<Tag>{GameTags.Minions.Models.Bionic};
+                            card.Reshuffle(true);
+                            Check(card.Stats.personality.model==GameTags.Minions.Models.Bionic&&!Roll.CanSelect(card)&&
+                                !card.GetComponentsInChildren<Button>().Any(b=>b.name=="OSC_Style")&&
+                                !CandidateLook.Pending.TryGetValue(card.Stats,out _),"Bionic-only starter card stays native");
+                        }finally{models.Value=old;card.Reshuffle(true);}
+                    }
+                }
                 foreach(var c in all){
                     if(!Roster.Standard(c.Stats.personality)||c.Stats.personality==Library.Actor(Library.Tanjiro)||c.Stats.personality==Library.Actor(Library.Lucy))
                         Roll.Select(c,Roster.All(true).First(p=>!p.nameStringKey.StartsWith("OSC_")&&!Roll.Taken(c,p)));
                 }
                 target=all.First(c=>Roll.CanSelect(c));
-                var btn=target.GetComponentsInChildren<Button>().Single(b=>b.name=="OSC_Style");
-                var events=UnityEngine.EventSystems.EventSystem.current;
-                var pointer=new UnityEngine.EventSystems.PointerEventData(events){position=RectTransformUtility.WorldToScreenPoint(null,btn.transform.position)};
-                var hits=new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();events.RaycastAll(pointer,hits);
-                Debug.Log("[OSC-Test] Hit test "+pointer.position+" "+string.Join(",",hits.Take(4).Select(h=>h.gameObject.name)));
-                Check(hits.Count>0&&hits[0].gameObject==btn.gameObject,"Starter button reachable");
+                Check(all.Where(Roll.CanSelect).All(c=>Reachable(c.GetComponentsInChildren<Button>().Single(b=>b.name=="OSC_Style"))),"Starter buttons reachable");
                 OpenCard(target);Check(Studio.Current!=null,"Opened from starter card");
                 Click("Actor0");
             }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL card "+e);}
             yield return new WaitForSecondsRealtime(1f);Snap("cardui");yield return new WaitForSecondsRealtime(.4f);
             try{
-                Click("Done");
+                int callbacks=0;
+                void OnRoll(CharacterContainer c){if(c==target)callbacks++;}
+                target.OnReshuffled+=OnRoll;
+                try{Click("Done");}finally{target.OnReshuffled-=OnRoll;}
+                Check(callbacks==1,"Character selection keeps world reshuffle callbacks");
                 Check(target.Stats.personality==Library.Actor(Library.Tanjiro),"Direct character select");
                 var second=screen.GetComponentsInChildren<CharacterContainer>().First(c=>c!=target&&Roll.CanSelect(c));
                 OpenCard(second);Click("Actor1");Click("Done");

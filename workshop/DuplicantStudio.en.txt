@@ -26,7 +26,10 @@ Save up to six outfits. Click [b]Add to Pool[/b] to let new regular Duplicants w
 
 [h2]Saves and compatibility[/h2]
 [list]
+[*]No DLC required. Play with the base game, Spaced Out! or a mix of content packs. If the menu button disappears after switching game modes, check that Duplicant Studio is enabled in Mods for the current mode.
+[*]Tested with the base game, Spaced Out!, The Frosty Planet Pack, The Bionic Booster Pack and The Prehistoric Planet Pack. The Aquatic Planet Pack and the two cosmetic packs have not yet been tested in-game.
 [*]Outfits and rosters are shared across local saves. Roster filters exclude Bionic Duplicants and story characters.
+[*]If you change DLC or character packs, random outfits with missing parts stay saved but are skipped. If none are available, Duplicants keep their default look.
 [*]Applying a top or outfit removes any wardrobe top covering it. Suits and other gear may still hide a top.
 [*]Keep Duplicant Studio and the character packs used by your save enabled.
 [/list]
