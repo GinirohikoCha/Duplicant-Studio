@@ -6,6 +6,19 @@
 
 [复制人工坊 | Duplicant Studio](https://steamcommunity.com/sharedfiles/filedetails/?id=3862144480) 的 Steam 物品 ID 为 `3862144480`，游戏内 `staticID` 为 `OSC.DuplicantStudio`。0.8.0 已用官方上传器提交。从工坊下载的 10 个文件和封面与本地正式版一致。
 
+### 更新说明和展示图
+
+在物品页「所有者控制 → 编辑标题与描述」中切换语言。每个语言版本单独保存，两边的标题均为「复制人工坊 | Duplicant Studio」。更新后分别检查这两个页面。
+
+| 语言 | 对应文案 | 公开页面 |
+| --- | --- | --- |
+| 简体中文 | [DuplicantStudio.txt](DuplicantStudio.txt) | [查看简体中文介绍](https://steamcommunity.com/sharedfiles/filedetails/?id=3862144480&l=schinese) |
+| 英语 | [DuplicantStudio.en.txt](DuplicantStudio.en.txt) | [查看英文介绍](https://steamcommunity.com/sharedfiles/filedetails/?id=3862144480&l=english) |
+
+用「所有者控制 → [添加/编辑图片与视频](https://steamcommunity.com/sharedfiles/managepreviews/?id=3862144480)」管理展示图。说明和图库都可以在物品页编辑，无需重新上传模组。
+
+### 更新模组文件
+
 从 Steam 库「工具」打开 **Oxygen Not Included Uploader**，本机也可以打开[上传器快捷方式](OniUploader.url)。点 **Refresh**，选中原条目，核对物品 ID 后点 **Edit**。请勿再点 **Add**，否则会创建新物品。若列表为空，先核对登录账号。只勾选需要更新的字段。
 
 | 字段 | 选择 |
@@ -13,7 +26,7 @@
 | Name | 复制人工坊 \| Duplicant Studio |
 | Update Data | [主模组文件夹](../dist/DuplicantStudio) |
 | Update Preview Image | [游戏内编辑器，含两个内置角色](../dist/in-game-tanjiro.png) |
-| Description | [可直接粘贴的工坊介绍](DuplicantStudio.txt) |
+| Update Details | 只更新文件时取消勾选，避免覆盖英文默认说明。更新说明时按上表分语言保存。 |
 | Mod Type | new features、ui |
 | DLC Compatibility | Spaced Out! |
 | Visibility | 首次提交后 Steam 返回 Public。此版上传器的编辑窗口没有可见性选项 |

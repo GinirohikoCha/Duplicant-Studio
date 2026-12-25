@@ -1,0 +1,32 @@
+Bring your favorite characters into Oxygen Not Included. Pick your starting crew, mix and match hairstyles and clothes, and choose who can show up at the Printing Pod.
+
+[b]Includes Tanjiro Kamado from Demon Slayer and Lucy from Cyberpunk: Edgerunners.[/b] Both come with this mod. No Dupery Fixed required.
+
+The editor currently uses Chinese labels. The guide below includes the button names you will see in game.
+
+[h2]Pick a Duplicant or change their look[/h2]
+[list]
+[*]Open 复制人工坊 (Duplicant Studio) from the main menu. In 搭配套装 (Outfits), mix hairstyles, eyes, skin tones and tops. Preview walking, bending, climbing or cheering. Flip or freeze the preview to check the fit.
+[*]On a starting card, click 选人 (Choose). Confirming a new character with 选定角色 rerolls interests and traits. To keep the current stats, use 搭配套装 to change the appearance only.
+[*]Click 换装 on a Printing Pod candidate, or select a regular Duplicant in your colony and open 复制人工坊 from their actions menu.
+[/list]
+
+[h2]Separate rosters for new games and the Printing Pod[/h2]
+In 随机名单 (Random Rosters), the first column controls starting candidates and the second controls the Printing Pod. For example, turn off the first switch for Lucy and leave the second on to have her roll only at the Pod. Click 保存名单 to apply your changes to future rolls. You can also filter by character pack and select 只选此包 to use just that pack.
+
+Save up to six outfits. Use 加入随机搭配 to add a look to the pool for new random Duplicants. Remove all outfits from the pool to restore their default looks.
+
+[h2]Create and publish your own character pack[/h2]
+[list]
+[*][b]Use existing parts.[/b] From the main menu, put together a look and click 制作角色包. Set the name, bio, gender, stress reaction, overjoy response and spawn options. Click 导出角色包 to export, then 打开文件夹 to open the folder. The in-game exporter supports base game parts and the parts included with this mod.
+[*][b]Draw your own hair and clothes.[/b] Unzip the [url=https://github.com/GinirohikoCha/Duplicant-Studio/blob/main/dist/creator/DuplicantStudio-Authors.zip]Creator Kit[/url] and open dist/ONI-Studio.html in a browser. Download the templates under 发型校准 and 外观. Import your transparent PNGs, check the front, side and back views, then export the ZIP and save your editable project.
+[*][b]Publish on the Steam Workshop.[/b] Extract the ZIP if needed. Use Oxygen Not Included Uploader to upload only your pack folder. On your pack's Workshop page, choose Add/Remove Required Items and add [b]Duplicant Studio[/b] (3862144480). Leave the main mod's DLL out of your pack.
+[/list]
+[url=https://github.com/GinirohikoCha/Duplicant-Studio/tree/main/examples]Creator guide and examples (Chinese)[/url]
+
+[h2]Saves and compatibility[/h2]
+[list]
+[*]Outfits and rosters are shared across local saves. The roster filters exclude Bionic Duplicants and story characters.
+[*]Applying an outfit or top removes any wardrobe top that covers it. Suits and other equipment can still hide a custom top.
+[*]Keep Duplicant Studio and any packs used by your save enabled.
+[/list]
