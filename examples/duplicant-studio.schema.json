@@ -45,6 +45,11 @@
         },
         "HairName": { "$ref": "#/$defs/label" },
         "BodyName": { "$ref": "#/$defs/label" },
+        "Face": { "type": "string", "pattern": "^headshape_[a-z][a-z0-9_]{1,95}$" },
+        "Pants": { "type": "string", "pattern": "^pelvis_[a-z][a-z0-9_]{1,95}$" },
+        "FaceName": { "$ref": "#/$defs/label" },
+        "PantsName": { "$ref": "#/$defs/label" },
+        "EyeStyle": { "type": "string", "pattern": "^eyes_[a-z][a-z0-9_]{1,95}$" },
         "Anim": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,110}$" }
       }
     }

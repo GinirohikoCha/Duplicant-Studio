@@ -4,6 +4,8 @@ export let english=typeof window!=='undefined'&&
   (location.hash==='#en'||(location.hash!=='#zh'&&!/^zh/i.test(navigator.language)))
 export const tr=(zh,en)=>english?en:zh
 const words={
+ '渐彩眼':'Prism Eyes',
+ '额角疤痕':'Scar','露西脸型':'Lucy','束腿长裤':'Tapered','夜城短裤':'Night City',
  '复制人工坊 · ONI Studio':'Duplicant Studio · Art Editor','复制人工坊':'Duplicant Studio',
  '编辑模组名称和 ID':'Edit pack title and ID','本地工程':'Local project','安装与发布':'Install and publish',
  '打开工程':'Open project','打开':'Open','保存工程':'Save','导出角色包':'Export ZIP','小队名单':'Crew',

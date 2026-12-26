@@ -63,7 +63,7 @@ namespace OniStudio {
             Label(Ui.T("出现位置","Availability"),487,389);
             Btn("Both",Ui.T("开局与打印舱","Start and Printing Pod"),485,425,273,47,()=>{startEligible=true;Draw();},startEligible);
             Btn("PrintOnly",Ui.T("仅打印舱","Printing Pod Only"),775,425,274,47,()=>{startEligible=false;Draw();},!startEligible);
-            Label(Ui.T("自己画发型或衣服？点「打开素材工具」，在浏览器里导入 PNG。","For custom hair and clothes, import PNGs in the Art Editor."),487,498,560);
+            Label(Ui.T("自绘发型、脸型、上衣或裤子，可点「打开素材工具」导入 PNG。","Import hair, faces, tops and pants in the Art Editor."),487,498,560);
             Label(Ui.T("游戏内导出支持原版和内置部件。发布时请添加「复制人工坊」为前置。","Use base or built-in parts here. Set Duplicant Studio as required."),487,535);
             TextAt(content,"mods / config / OSC.DuplicantStudio / Exports",487,570,560,34,16,Mint,TextAlignmentOptions.Left);
             Btn("BackToLooks",Ui.T("返回搭配","Back to Outfits"),20,664,152,48,()=>ChangeMode(1));
@@ -90,7 +90,13 @@ namespace OniStudio {
             }
             spec.Hair=CharacterPacks.BuiltinPart(look.Hair)?look.Hair:Number(look.Hair,"hair_").ToString();
             spec.Body=CharacterPacks.BuiltinPart(look.Coat)?look.Coat:Number(look.Coat,"torso_").ToString();
-            spec.HeadShape=Number(look.Skin,"headshape_");spec.Eyes=Number(look.Eyes,"eyes_");
+            spec.HeadShape=Number(look.Skin,"headshape_");
+            spec.EyeStyle=CharacterPacks.BuiltinPart(look.Eyes)?look.Eyes:null;
+            spec.Eyes=spec.EyeStyle==null?Number(look.Eyes,"eyes_"):4;
+            if((look.Face!=null&&!CharacterPacks.BuiltinPart(look.Face))||
+               (look.Pants!="pelvis"&&!CharacterPacks.BuiltinPart(look.Pants)))
+                throw new InvalidOperationException(Ui.T("请换用原版或内置的脸型和裤子后再导出。","Choose a default or built-in face and pants before exporting."));
+            spec.Face=look.Face;spec.Pants=look.Pants=="pelvis"?null:look.Pants;
             var id="Crew_"+Guid.NewGuid().ToString("N").Substring(0,12);
             var directory=Path.Combine(Library.Storage,"Exports",id);
             var people=new Dictionary<string,CharacterSpec>{{"OSC_"+id.ToUpperInvariant()+"_01",spec}};

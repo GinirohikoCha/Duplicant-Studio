@@ -17,6 +17,10 @@
       "Hair": "hair_osc_7e85383a",
       "Body": "torso_osc_7e85383a",
       "Anim": "osc_tanjirolucy_tanjiro_parts",
+      "Face": "headshape_osc_7e85383a",
+      "Pants": "pelvis_osc_7e85383a",
+      "FaceName": "额角疤痕",
+      "PantsName": "束腿长裤",
       "HairName": "炭治郎",
       "BodyName": "市松羽织"
     },
@@ -32,9 +36,14 @@
       "StartingMinion": true,
       "HeadShape": 1,
       "Eyes": 4,
+      "EyeStyle": "eyes_osc_5b9d8ea2",
       "Hair": "hair_osc_5b9d8ea2",
       "Body": "torso_osc_5b9d8ea2",
       "Anim": "osc_tanjirolucy_lucy_parts",
+      "Face": "headshape_osc_5b9d8ea2",
+      "Pants": "pelvis_osc_5b9d8ea2",
+      "FaceName": "露西脸型",
+      "PantsName": "夜城短裤",
       "HairName": "露西",
       "BodyName": "月白夹克"
     }

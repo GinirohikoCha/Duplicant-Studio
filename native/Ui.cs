@@ -15,6 +15,11 @@ namespace OniStudio {
                 case "露西":return "Lucy";
                 case "市松羽织":return "Checkered Coat";
                 case "月白夹克":return "Moon Jacket";
+                case "额角疤痕":return "Scar";
+                case "霓虹眼妆":return "Neon Liner";
+                case "露西脸型":return "Lucy";
+                case "束腿长裤":return "Tapered";
+                case "夜城短裤":return "Night City";
                 case "熔火镜":return "Goggles";
                 case "双星环":return "Twin Buns";
                 case "向日葵":return "Sunflower";

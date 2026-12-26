@@ -41,7 +41,7 @@ for(const {crew,pack,title} of [duo(),initial()])await run(async p=>{
   for(const [i,c] of crew.entries()){
     await p.click('[data-crew="'+i+'"]')
     if(isDuo){
-      for(const [tab,action,folder] of [['look','coatTemplate','outfit'],['tune','template','hair']]){
+      for(const [tab,action,folder] of [['look','coatTemplate','outfit'],['look','faceTemplate','face'],['look','pantsTemplate','pants'],['tune','template','hair']]){
         await p.click('[data-tab="'+tab+'"]')
         const parts=unzipSync(await download(p,'[data-action="'+action+'"]'))
         for(const [filename,data] of Object.entries(parts))assets[c.id+'/'+folder+'/'+filename]=data

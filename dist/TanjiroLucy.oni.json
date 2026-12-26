@@ -36,7 +36,9 @@
           100
         ]
       ],
-      "outfit": 1
+      "outfit": 1,
+      "face": 1,
+      "pants": 1
     },
     {
       "id": "LUCY",
@@ -45,7 +47,7 @@
       "bio": "露西只在乎火箭能不能去月球。工程师问她哪一颗，她愣了一下。",
       "desc": "Lucy wants a rocket that can reach the moon. The engineer asked her which one.",
       "head": 1,
-      "eye": 4,
+      "eye": 8,
       "body": 5,
       "sex": "Female",
       "strain": "StressVomiter",
@@ -71,7 +73,9 @@
           100
         ]
       ],
-      "outfit": 2
+      "outfit": 2,
+      "face": 2,
+      "pants": 2
     }
   ]
 }

@@ -31,8 +31,8 @@ $people=($json|ConvertFrom-Json -AsHashtable -Depth 8).Characters
 foreach($id in $people.Keys){
     if($id -like 'OSC_TANJIROLUCY_*'){throw "Reserved character ID $id"}
     $person=$people[$id]
-    $custom=@($person.Hair,$person.Body) | Where-Object {
-        $_ -match '^(hair|torso)_' -and $_ -notmatch '^(hair|torso)_osc_(7e85383a|5b9d8ea2)$'
+    $custom=@($person.Hair,$person.Body,$person.Face,$person.Pants,$person.EyeStyle) | Where-Object {
+        $_ -match '^(hair|torso|headshape|pelvis|eyes)_' -and $_ -notmatch '^((hair|torso|headshape|pelvis)_osc_(7e85383a|5b9d8ea2)|eyes_osc_5b9d8ea2)$'
     }
     if($custom -and !$person.Anim){throw "$id needs Anim for $custom"}
     if(!$person.Anim){continue}

@@ -1,7 +1,8 @@
 import {bindLanguage,english,tr,word} from './i18n.js'
-import {styles,skin,shirts,eyes,stress,joy,gender,initial,duo,outfits,garment,verify,pickFrame,validID,hairTemplateBase,squareHairBase} from './model.js'
+import {styles,skin,shirts,eyes,stress,joy,gender,initial,duo,outfits,garment,verify,pickFrame,validID,hairTemplateBase,squareHairBase,partNames} from './model.js'
 import {figure,features,prepareOutfit} from './figure.js'
-import {canvas,loadImage,assemble,hairTemplate,coatTemplate} from './pack.js'
+import {canvas,loadImage,assemble,hairTemplate,coatTemplate,partTemplate} from './pack.js'
+import {partImage,faceFiles,pantsFiles} from './parts.js'
 const $=id=>document.getElementById(id)
 const symbols={
  help:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M9 9a3 3 0 1 1 5 2.3Q12 12 12 14M12 17h.1',
@@ -99,6 +100,19 @@ const btn=(action,content,cls='soft')=>'<button class="'+cls+'" data-action="'+a
 function opt(field,n,label,html,style='',cls=''){
  return '<button class="option '+cls+'" title="'+label+'" aria-label="'+label+'" aria-pressed="'+((who()[field]??0)===n)+'" data-pick="'+field+'" data-val="'+n+'" style="'+style+'">'+html+'</button>'
 }
+function partGroup(c,kind){
+ const face=kind==='face'
+ const title=face?tr('脸型','Face'):tr('裤子','Pants')
+ const upload=face?tr('导入脸型','Import face'):tr('导入裤子','Import pants')
+ return group(row(title,btn(kind+'Template',tr('下载模板','Templates'))+btn(kind+'PNG',icon('upload')+upload))+
+  '<div class="picker coats">'+partNames[kind].map((label,i)=>{
+    if(i===3&&!c[kind+'Art'])return ''
+    const sample={...c,[kind]:i}
+    const base='<svg viewBox="0 0 48 44"><path fill="#171221" d="M8 6H40L39 22L36 41H27L26 24H22L21 41H12Z"/></svg>'
+    const art=face?figure(sample,0,false,true):i?'<img alt="" src="'+partImage(sample,kind,0)+'">':base
+    return opt(kind,i,word(label),art+word(label),'','hair')
+  }).join('')+'</div>')
+}
 function look(c){
  const hair=[5,6,0,1,2,3,...(c.custom?[4]:[])]
  const coat=group(row(tr('上衣',"Tops"),btn('coatTemplate',tr('下载模板',"Templates"))+btn('coatPNG',icon('upload')+tr('导入上衣',"Import top")))+
@@ -113,7 +127,8 @@ function look(c){
  return group(row(tr('发型',"Hair"),btn('png',icon('upload')+tr('导入 PNG',"Import PNG")))+
    '<div class="picker cuts">'+hair.map(i=>{const title=word(styles[i]?.title)??tr('已导入',"Custom");return opt('style',i,title,'<img alt="" src="'+pickFrame({...c,style:i},0)+'">'+title,'','hair')}).join('')+'</div>')+
    coat+(c.outfit?'':colors(tr('工装颜色',"Uniform color"),'body',shirts))+
-   colors(tr('肤色',"Skin"),'head',skin)+
+   partGroup(c,'pants')+partGroup(c,'face')+
+   (c.face?tip(tr('脸型自带颜色，选「原版」可更换肤色。','This face has its own color. Choose Base to change skin.')):colors(tr('肤色',"Skin"),'head',skin))+
    group(row(tr('眼睛',"Eyes"),tip(word(eyes[c.eye-1])+' · #0'+c.eye))+'<div class="picker">'+eyes.map((t,i)=>opt('eye',i+1,word(t),'<svg viewBox="-39 -20 78 40">'+features(i+1)+'</svg>')).join('')+'</div>')
 }
 const input=(title,field,value,max,bind=true)=>'<label>'+title+'<input '+(bind?'data-bind="'+field+'"':'id="'+field+'"')+' maxlength="'+max+'" value="'+esc(value)+'" autocomplete="off" required></label>'
@@ -194,10 +209,15 @@ $('editor').onclick=e=>{
  const c=who(),{pick,val,action}=b.dataset
  if(pick){
   if(pick==='style'&&c.style!==+val)c.adjust=initial().crew[0].adjust
-  c[pick]=+val;if(pick==='eye'&&view===1)view=0;change()
+  c[pick]=+val;if((pick==='eye'||pick==='face')&&view===1)view=0;change()
  }else if(action==='center'){c.adjust[view]=[0,0,100];change()}
  else if(action==='png')pngDialog()
  else if(action==='coatPNG')coatDialog()
+ else if(action==='facePNG'||action==='pantsPNG')partsDialog(action.slice(0,-3))
+ else if(action==='faceTemplate'||action==='pantsTemplate'){
+   const kind=action.slice(0,-8)
+   saveFile(partTemplate(c,kind),kind+'.zip','application/zip')
+ }
  else if(action==='coatTemplate')saveFile(coatTemplate(c),'outfit.zip','application/zip')
  else if(action==='template')saveFile(hairTemplate(c),'hair-views.zip','application/zip')
  else if(action==='clone')add(true)
@@ -241,10 +261,48 @@ async function pngSource(file,dimensions){
   return ctx.canvas.toDataURL('image/png')
  }finally{URL.revokeObjectURL(url)}
 }
+function trimInputs(kind){
+ const name=kind==='neck'?tr('领口','Collar'):tr('腰带','Belt')
+ return '<details><summary>'+name+tr('（可选，25∶16）',' (optional, 25:16)')+'</summary>'+
+   [tr('正面','Front'),tr('背面','Back')].map((label,i)=>'<label>'+label+'<input type="file" accept="image/png" id="'+kind+i+'"></label>').join('')+'</details>'
+}
+async function trimArt(kind){
+ const files=[0,1].map(i=>$(kind+i).files[0])
+ if(!files.some(Boolean))return undefined
+ if(!files.every(Boolean))throw Error(tr('请同时选择正面和背面。','Choose both front and back.'))
+ return Promise.all(files.map(async file=>{
+   const dims=[],uri=await pngSource(file,dims)
+   if(Math.abs(dims[0]/dims[1]-25/16)>.005)throw Error(tr('领口和腰带的画布比例应为 25∶16。','Collar and belt images must be 25:16.'))
+   return uri
+ }))
+}
+function partsDialog(kind){
+ const c=who(),face=kind==='face',files=face?faceFiles:pantsFiles
+ const labels=[tr('正面','Front'),tr('背面','Back'),tr('朝右侧面','Right side'),
+   tr('裤腿','Leg'),tr('弯腿','Bent leg'),tr('屈膝','Folded leg'),tr('直腿','Straight leg')]
+ const note=face?tr('三张正方形透明 PNG。只画脸型、肤色和纹饰，眼睛和嘴由游戏控制。',
+   'Use three square transparent PNGs. Draw the head and markings only. The game animates the eyes and mouth.'):
+   tr('腰胯三张正方形图，裤腿四张 2∶3 的图。可另画腰带，鞋由游戏提供。',
+   'Use three square hip PNGs and four 2:3 leg PNGs. You can also draw the belt. The game supplies the shoes.')
+ showDialog(face?tr('导入脸型','Import face'):tr('导入裤子','Import pants'),'<p>'+note+'</p>'+
+  files.map((name,i)=>'<label>'+labels[i]+' · '+name+'.png<input type="file" accept="image/png" id="'+kind+i+'" required></label>').join('')+(face?'':trimInputs('belt')),
+  tr('应用','Apply'),async()=>{
+   const images=[]
+   for(const [i,name] of files.entries()){
+     const dims=[]
+     const uri=await pngSource($(kind+i).files[0],dims)
+     const ratio=i<3?1:2/3
+     if(Math.abs(dims[0]/dims[1]-ratio)>.005)throw Error(name+tr(' 的画布比例应与模板一致',' must use the template aspect ratio.'))
+     images.push(uri)
+   }
+   if(!face)c.beltArt=await trimArt('belt')
+   c[kind+'Art']=images;c[kind]=3;view=0;hat=false;change()
+ })
+}
 function coatDialog(){
  const c=who(),labels=[tr('正面',"Front"),tr('背面',"Back"),tr('朝右侧面',"Right side"),tr('上臂袖',"Upper sleeve"),tr('前臂袖',"Lower sleeve")]
  showDialog(tr('导入自绘上衣',"Import a custom top"),tr('<p>按上衣模板准备 5 张透明 PNG。各方向沿用模板的比例和留白，衣袖会跟随手臂动作。每张最大 8 MB。</p>',"<p>Use five transparent PNGs, up to 8 MB each. Keep the template proportions and margins so the sleeves follow the arms.</p>")+
-  labels.map((t,i)=>'<label>'+t+'<input type="file" accept="image/png" id="coat'+i+'" required></label>').join(''),
+  labels.map((t,i)=>'<label>'+t+'<input type="file" accept="image/png" id="coat'+i+'" required></label>').join('')+trimInputs('neck'),
   tr('应用上衣',"Apply top"),async()=>{
    const clothes=[]
    for(const [i,label] of labels.entries()){
@@ -253,6 +311,7 @@ function coatDialog(){
      if(Math.abs(img.width/img.height-ratio)>.01)throw Error(label+tr('的画布比例应与模板一致'," must use the template aspect ratio."))
      clothes.push(data)
    }
+   c.neckArt=await trimArt('neck')
    c.clothes=clothes;c.outfit=3;change()
   })
 }
@@ -299,7 +358,7 @@ $('file').onchange=async()=>{
  try{
   if(file.size>256*1024*1024)throw Error(tr('工程文件过大',"Project file too large"))
   const p=JSON.parse(await file.text());verify(p)
-  for(const c of p.crew)for(const src of [...(c.custom??[]),...(c.clothes??[])]){
+  for(const c of p.crew)for(const src of [...(c.custom??[]),...(c.clothes??[]),...(c.faceArt??[]),...(c.pantsArt??[]),...(c.neckArt??[]),...(c.beltArt??[])]){
    const h=atob(src.split(',')[1].slice(0,32))
    if(h.length!==24||h.charCodeAt(0)!==137||h.slice(1,4)!=='PNG')throw Error(tr('PNG 头部无效',"Invalid PNG header"))
    const v=new DataView(Uint8Array.from(h,t=>t.charCodeAt(0)).buffer)

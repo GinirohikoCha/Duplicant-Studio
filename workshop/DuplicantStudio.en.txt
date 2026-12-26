@@ -1,6 +1,6 @@
 [b]Duplicant Studio is still in beta. I’ll keep adding new content. If you run into a bug or have a suggestion, leave a comment below. I’ll look into it and fix issues as soon as I can.[/b]
 
-Turn your favorite characters into Duplicants. Mix and match hair, eyes, skin tones and tops, or draw your own. Pick your starting crew and decide who can show up at the Printing Pod.
+Turn your favorite characters into Duplicants. Mix and match hair, faces, eyes, skin tones, tops and pants, or draw your own. Pick your starting crew and decide who can show up at the Printing Pod.
 
 [b]Includes Tanjiro Kamado from Demon Slayer and Lucy from Cyberpunk: Edgerunners.[/b] The in-game editor follows your game language. The offline Art Editor and Creator Kit are included with your subscription.
 
@@ -14,12 +14,12 @@ Turn your favorite characters into Duplicants. Mix and match hair, eyes, skin to
 [h2]Control who appears[/h2]
 Under [b]Rosters[/b], Game Start and Printing Pod have separate switches. To have Lucy appear only at the Pod, turn off Game Start for Lucy and leave Printing Pod on. Click [b]Save Rosters[/b] to apply changes to future rolls. You can also filter by pack and choose [b]This Pack Only[/b].
 
-Save up to six outfits. Click [b]Add to Pool[/b] to let new regular Duplicants wear one at random. Remove all outfits from the pool to restore their default looks.
+New slots appear as you fill the current ones. Click [b]Add to Pool[/b] to let new regular Duplicants wear one at random. Remove all outfits from the pool to restore their default looks.
 
 [h2]Make and share a character pack[/h2]
 [list]
 [*][b]Use existing parts.[/b] Put together a look from the main menu and click [b]Create Pack[/b]. Set a name, bio, gender, reactions and availability. Click Export Pack, then Export Folder. This exporter supports base game and built-in parts.
-[*][b]Draw your own hair and clothes.[/b] In Create Pack, click [b]Open Art Editor[/b]. Get templates from Hair Fit and Look, import transparent PNGs, check all three views and export a ZIP. Save your project outside the mod folder so updates won’t overwrite it.
+[*][b]Draw your own hair, faces and clothes.[/b] In Create Pack, click [b]Open Art Editor[/b]. Get templates from Hair Fit and Look, import transparent PNGs, check all three views and export a ZIP. Save your project outside the mod folder so updates won’t overwrite it.
 [*][b]Find the examples.[/b] Click [b]Tools Folder[/b] and extract DuplicantStudio-Authors.zip outside the mod folder. You can also open ONI-Studio.html directly in your browser.
 [*][b]Publish on Steam.[/b] Upload only your extracted pack folder with Oxygen Not Included Uploader. On your pack’s Workshop page, add [b]Duplicant Studio[/b] (3862144480) under Required Items. Leave the main mod’s DLL out of the pack.
 [/list]
@@ -30,6 +30,6 @@ Save up to six outfits. Click [b]Add to Pool[/b] to let new regular Duplicants w
 [*]Tested with the base game, Spaced Out!, The Frosty Planet Pack, The Bionic Booster Pack and The Prehistoric Planet Pack. The Aquatic Planet Pack and the two cosmetic packs have not yet been tested in-game.
 [*]Outfits and rosters are shared across local saves. Roster filters exclude Bionic Duplicants and story characters.
 [*]If you change DLC or character packs, random outfits with missing parts stay saved but are skipped. If none are available, Duplicants keep their default look.
-[*]Applying a top or outfit removes any wardrobe top covering it. Suits and other gear may still hide a top.
+[*]Collars go with tops and belts go with pants. Changing either piece removes the wardrobe layer covering it. Suits may still hide clothing.
 [*]Keep Duplicant Studio and the character packs used by your save enabled.
 [/list]

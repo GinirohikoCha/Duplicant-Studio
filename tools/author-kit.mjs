@@ -16,9 +16,9 @@ async function writeArchive(name,entries){
 const output='dist/creator/'
 const kit={}
 const add=async(path,name=path)=>{kit[name]=await readFile(path)}
-for(const file of ['examples/README.md','examples/duplicant-studio.schema.json','tools/validate.ps1',
+for(const file of ['examples/README.md','examples/README.zh-CN.md','examples/duplicant-studio.schema.json','tools/validate.ps1',
                    'dist/ONI-Studio.html','dist/EmberCrew.oni.json'])await add(file)
-kit['README.md']=strToU8('# 复制人工坊作者工具包\n\n先读 [角色包制作指南](examples/README.md)。只需复制 examples 下自己的扩展文件夹进行测试和发布。游戏内导出不需要安装此工具包。\n\nMyFirstPack 是单人模板，StudioExample 展示不同出场条件，EmberCrew 展示自绘发型。自绘时可用浏览器打开 dist/ONI-Studio.html，再打开 dist/EmberCrew.oni.json。\n')
+kit['README.md']=strToU8('# Duplicant Studio Author Kit\n\n[English guide](examples/README.md) · [简体中文指南](examples/README.zh-CN.md)\n\nOpen [the art editor](dist/ONI-Studio.html) in a browser and load dist/EmberCrew.oni.json to try the example. Only install your own pack folder.\n\n用浏览器打开[离线素材工具](dist/ONI-Studio.html)，载入 dist/EmberCrew.oni.json 查看示例。测试和发布时只需复制自己的角色包文件夹。\n')
 for(const name of ['MyFirstPack','StudioExample','EmberCrew']){
   const src=name==='EmberCrew'?output+name:'examples/'+name
   execFileSync('pwsh',['-NoProfile','-File','tools/validate.ps1',src],{stdio:'inherit'})

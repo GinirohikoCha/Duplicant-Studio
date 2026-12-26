@@ -36,7 +36,7 @@ export function hairTemplateBase(sizes){
 }
 export const skin=['#f6ed96','#ad874c','#daa968','#714736','#916557']
 export const shirts=['#bb3e3d','#366abd','#c0a920','#28ad83','#704889']
-export const eyes=['圆眼','短睫毛','圆粗眉','长睫毛','连眉','浓眉','机械单眼']
+export const eyes=['圆眼','短睫毛','圆粗眉','长睫毛','连眉','浓眉','机械单眼','渐彩眼']
 export const stress={UglyCrier:'大哭',Aggressive:'毁坏',BingeEater:'狂吃',StressVomiter:'呕吐'}
 export const joy={BalloonArtist:'气球艺术家',SparkleStreaker:'闪光飞奔者',StickerBomber:'贴纸炸弹人',SuperProductive:'超级生产力'}
 export const gender={Female:'女',Male:'男',NB:'非二元'}
@@ -57,15 +57,16 @@ export function initial(){
 }
 export function duo(){
   return {v:1,pack:'TanjiroLucy',title:'炭治郎与露西',crew:[
-    {...create(0),id:'TANJIRO',name:'灶门炭治郎',en:'Tanjiro Kamado',style:5,outfit:1,
+    {...create(0),id:'TANJIRO',name:'灶门炭治郎',en:'Tanjiro Kamado',style:5,outfit:1,face:1,pants:1,
      bio:'炭治郎闻得出哪块煤烧得最旺，也闻得出是谁又把饭煮糊了。',
      desc:'Tanjiro can smell which lump of coal burns hottest, and who burned dinner again.'},
-    {...create(1),id:'LUCY',name:'露西',en:'Lucy',style:6,outfit:2,
+    {...create(1),id:'LUCY',name:'露西',en:'Lucy',style:6,outfit:2,face:2,pants:2,eye:8,
      bio:'露西只在乎火箭能不能去月球。工程师问她哪一颗，她愣了一下。',
      desc:'Lucy wants a rocket that can reach the moon. The engineer asked her which one.'}
   ]}
 }
 export const outfits=['原版','市松羽织','月白夹克','自绘']
+export const partNames={face:['原版','额角疤痕','露西脸型','自绘'],pants:['原版','束腿长裤','夜城短裤','自绘']}
 export const garment=(c,part)=>c.outfit===3?c.clothes[part]:CLOTHING[c.outfit-1][part]
 const pngData=s=>typeof s==='string'&&s.length<1500000&&/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(s)
 export const validID=s=>typeof s==='string' && /^[A-Za-z][A-Za-z0-9_]{0,31}$/.test(s)
@@ -80,7 +81,7 @@ export function verify(p){
     if(!validID(c?.id)||keys.has(c.id.toUpperCase()))throw Error(tr('角色 ID 无效或重复，请检查角色档案',"Invalid or duplicate character ID. Check Profile."))
     keys.add(c.id.toUpperCase())
     if(!plain(c.name,20)||!plain(c.en,40)||!plain(c.bio,180)||!plain(c.desc,300))throw Error(c.id+tr(' 的名字或简介无效，请检查空白、换行和花括号'," has an invalid name or bio. Check for empty fields, line breaks or braces."))
-    if(![c.head,c.body].every(n=>num(n,1,5))||!num(c.eye,1,7)||!num(c.style,0,styles.length-1)||
+    if(![c.head,c.body].every(n=>num(n,1,5))||!num(c.eye,1,eyes.length)||!num(c.style,0,styles.length-1)||
       !Object.hasOwn(gender,c.sex)||!Object.hasOwn(stress,c.strain)||!Object.hasOwn(joy,c.happy)||
       !num(c.customBase??0,0,c.customVersion===3?styles.length-1:3)||c.customBase===4||typeof c.printable!=='boolean'||typeof c.starting!=='boolean'||![c.sex,c.strain,c.happy].every(t=>typeof t==='string'))
       throw Error(c.id+tr(' 的角色设置无效'," has invalid settings."))
@@ -89,6 +90,16 @@ export function verify(p){
     if(!num(c.outfit??0,0,3)||(c.outfit===3&&!c.clothes)||
       (c.clothes!=null&&(!Array.isArray(c.clothes)||c.clothes.length!==5||!c.clothes.every(pngData))))throw Error(tr('上衣需要三张躯干和两张袖子 PNG',"A top needs three torso images and two sleeve PNGs."))
     if(c.style===4&&!c.custom)throw Error(tr('缺少导入的发型素材',"Imported hair is missing."))
+    for(const art of [c.neckArt,c.beltArt]){
+      if(art!=null&&(!Array.isArray(art)||art.length!==2||!art.every(pngData)))
+        throw Error(tr('领口和腰带需要正面和背面两张 PNG。','Collars and belts require front and back PNGs.'))
+    }
+    for(const [kind,count] of [['face',3],['pants',7]]){
+      const art=c[kind+'Art']
+      if(!num(c[kind]??0,0,3)||(c[kind]===3&&!art)||
+         (art!=null&&(!Array.isArray(art)||art.length!==count||!art.every(pngData))))
+        throw Error(kind==='face'?tr('脸型需要三张 PNG','A face needs three PNGs.'):tr('裤子需要三张腰胯图和四张裤腿图','Pants need three hip and four leg PNGs.'))
+    }
   }
 }
 export function geom(c,view){

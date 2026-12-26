@@ -1,8 +1,9 @@
 import {tr} from './i18n.js'
 import {strToU8,zipSync} from 'fflate'
-import {keyFor,geom,pickFrame,hatCut,verify,garment,styles,outfits} from './model.js'
+import {keyFor,geom,pickFrame,hatCut,verify,garment,styles,outfits,partNames} from './model.js'
 import {bodySymbols} from './clothes.js'
 import {fitGarment} from './fit.js'
+import {extraSymbols,partImage,faceFiles,pantsFiles} from './parts.js'
 
 // Accessory-only KAnim. The character's existing animations request the symbol frames.
 // All integers and floats in the BILD and ANIM formats are little endian.
@@ -24,7 +25,7 @@ function hairBox(left,top,width,height,index){
   const [hx,hy]=[[-14.5,60.45],[-14.95,60.65],[-11,59.95]][index]
   return [left*2+width+hx,top*2+height+hy,width*2,height*2]
 }
-export function buildFile(name,symbols,size){
+export function buildFile(name,symbols,size,rows=size){
   const {raw,i,f,str,finish}=writer()
   raw('BILD');i(10);i(symbols.length);i(symbols.reduce((n,s)=>n+s.frames.length,0));str(name)
   for(const {id,frames} of symbols){
@@ -33,7 +34,7 @@ export function buildFile(name,symbols,size){
       i(start??index);i(duration??1);i(0)
       const rect=box??hairBox(left,top,width,height,index)
       rect.forEach(f)
-      f(x/size);f(y/size);f((x+width)/size);f((y+height)/size)
+      f(x/size);f(y/rows);f((x+width)/size);f((y+height)/rows)
     })
   }
   i(symbols.length)
@@ -56,10 +57,11 @@ export async function loadImage(src){
   await image.decode()
   return image
 }
-async function texture(c,id,base,clothing){
+async function texture(c,id,base,clothing,extra){
   const size=512
   // Retain skeleton measurements and normalized UVs, double only the raster density.
-  const ctx=canvas(size*2,size*2)
+  const rows=c.eye===8?1024:c.pants?800:extra.length?768:size
+  const ctx=canvas(size*2,rows*2)
   ctx.scale(2,2)
   const symbols=[{id,frames:[]},{id:'hat_'+id,frames:[]}]
   for(let index=0;index<3;index++){
@@ -86,8 +88,17 @@ async function texture(c,id,base,clothing){
       symbols.push(symbol)
     }
   }
+  const loaded=new Map()
+  for(const group of extra){
+    for(const f of group.frames){
+      const src=partImage(c,f.kind,f.part)
+      if(!loaded.has(src))loaded.set(src,await loadImage(src))
+      ctx.drawImage(loaded.get(src),f.x,f.y,f.width,f.height)
+    }
+    symbols.push(group)
+  }
   const blob=await new Promise(resolve=>ctx.canvas.toBlob(resolve,'image/png'))
-  return {png:new Uint8Array(await blob.arrayBuffer()),build:buildFile(base,symbols,size),anim:animFile()}
+  return {png:new Uint8Array(await blob.arrayBuffer()),build:buildFile(base,symbols,size,rows),anim:animFile()}
 }
 const quote=JSON.stringify
 export async function assemble(project){
@@ -102,28 +113,50 @@ export async function assemble(project){
     // Stable IDs keep existing saves and outfits valid when the pack is upgraded.
     const suffix='_osc_'+(symbolID(key)>>>0).toString(16),id='hair'+suffix
     const clothing=c.outfit?bodySymbols(suffix,512,344):[]
-    for(const symbol of [key,id,'hat_'+id,base+'_kanim',...clothing.map(s=>s.id)]){
+    const extra=extraSymbols(c,suffix)
+    for(const symbol of [key,id,'hat_'+id,base+'_kanim',...clothing.concat(extra).map(s=>s.id)]){
       if(hashes.has(symbolID(symbol)))throw Error(tr('部件 ID 冲突，请更换角色 ID',"Part ID conflict. Change the character ID."))
       hashes.add(symbolID(symbol))
     }
     people[key]={Name:c.en,NameZh:c.name,Description:c.desc,DescriptionZh:c.bio,
       Gender:c.sex,StressTrait:c.strain,JoyTrait:c.happy,Printable:c.printable,StartingMinion:c.printable&&c.starting,
-      HeadShape:c.head,Eyes:c.eye,Hair:id,Body:clothing[0]?.id??c.body,Anim:base,
+      HeadShape:c.head,Eyes:c.eye===8?4:c.eye,EyeStyle:c.eye===8?'eyes'+suffix:undefined,Hair:id,Body:clothing[0]?.id??c.body,Anim:base,
+      Face:c.face?'headshape'+suffix:undefined,Pants:c.pants?'pelvis'+suffix:undefined,
+      FaceName:c.face&&c.face!==3?partNames.face[c.face]:undefined,
+      PantsName:c.pants&&c.pants!==3?partNames.pants[c.pants]:undefined,
       HairName:styles[c.style]?.title??c.name+'的发型',
       BodyName:c.outfit?(c.outfit===3?c.name+'的上衣':outfits[c.outfit]):undefined}
-    const {png,build,anim}=await texture(c,id,base,clothing)
+    const {png,build,anim}=await texture(c,id,base,clothing,extra)
     const root='anim/assets/'+base+'/'+base
     add(root+'.png',png);add(root+'_build.bytes',build);add(root+'_anim.bytes',anim)
   }
   add('strings/duplicant-studio.json',JSON.stringify({Schema:1,Requires:'OSC.DuplicantStudio',Characters:people},null,2)+'\n')
   return zipSync(files,{level:4})
 }
+function addTrim(entries,c,kind){
+  for(const [i,view] of ['front','back'].entries()){
+    entries[kind+'-'+view+'.png']=Uint8Array.from(atob(partImage(c,kind,i).split(',')[1]),x=>x.charCodeAt(0))
+  }
+}
+export function partTemplate(c,kind){
+  const files=kind==='face'?faceFiles:pantsFiles,entries={}
+  for(const [i,name] of files.entries()){
+    const src=partImage(c[kind]?c:{...c,[kind]:2},kind,i)
+    entries[name+'.png']=Uint8Array.from(atob(src.split(',')[1]),x=>x.charCodeAt(0))
+  }
+  if(kind==='pants')addTrim(entries,c.pants?c:{...c,pants:2},'belt')
+  entries['README.txt']=strToU8(tr('0 正面，1 背面，2 朝右侧面。透明 PNG，保留画布和留白。','0 front, 1 back, 2 right. Keep the transparent canvas and margins. ')+
+    (kind==='face'?tr('只画脸型和纹饰，眼睛和嘴由游戏提供。','Draw the head and markings only. The game animates eyes and mouth.'):
+    tr('3 至 6 分别画四种姿势的裤腿。可选的腰带正反面图比例为 25∶16。','3 to 6 are individual leg poses. Optional front and back belt PNGs use 25:16.')))
+  return zipSync(entries,{level:1})
+}
 export function coatTemplate(c){
   const entries={},target=c.outfit?c:{...c,outfit:1}
+  addTrim(entries,target,'neck')
   for(const [i,name] of ['0-front','1-back','2-right','3-upper','4-lower'].entries()){
     entries[name+'.png']=Uint8Array.from(atob(garment(target,i).split(',')[1]),x=>x.charCodeAt(0))
   }
-  entries['README.txt']=strToU8(tr('0 正面、1 背面、2 朝右侧面、3 上臂袖、4 前臂袖。\r\n保持各张画布比例和关节留白，使用透明 PNG。在外观里选择「导入上衣」并按顺序选择 5 张图。\r\n躯干采用 1:1，上臂袖 1:2，前臂袖 6:7。领口、腰带和手套由游戏提供。',"0 front, 1 back, 2 right side, 3 upper sleeve, 4 lower sleeve. Keep the template margins and transparency. Use square torso images, 1:2 upper sleeves and 6:7 lower sleeves. The game adds the collar, belt and gloves. Go to Look > Import top to import these five files."))
+  entries['README.txt']=strToU8(tr('0 正面、1 背面、2 朝右侧面、3 上臂袖、4 前臂袖。\r\n保持各张画布比例和关节留白，使用透明 PNG。在外观里选择「导入上衣」并按顺序选择 5 张图。\r\n躯干采用 1:1，上臂袖 1:2，前臂袖 6:7。可选的领口正反面图比例为 25∶16。',"0 front, 1 back, 2 right side, 3 upper sleeve, 4 lower sleeve. Keep the template margins and transparency. Use square torso images, 1:2 upper sleeves and 6:7 lower sleeves. Optional front and back collar PNGs use 25:16. Go to Look > Import top to import these five files."))
   return zipSync(entries,{level:1})
 }
 export function hairTemplate(c){

@@ -54,7 +54,7 @@ pwsh -File .\tools\workshop-cover.ps1 -Publish
 E:\Project\oni_skin\dist\DuplicantStudio
 ```
 
-1. 勾选上表的六个兼容性标签。两款装扮包没有单独的兼容性标签。保持主模组和通用角色包的 `mod_info.yaml` 不设 `requiredDlcIds` 或 `forbiddenDlcIds`，也不要添加已弃用的 `supportedContent`。在中英文说明中列明[实测范围](../README.md#第一次使用)。
+1. 勾选上表的六个兼容性标签。两款装扮包没有单独的兼容性标签。保持主模组和通用角色包的 `mod_info.yaml` 不设 `requiredDlcIds` 或 `forbiddenDlcIds`，也不要添加已弃用的 `supportedContent`。在中英文说明中列明[实测范围](../README.zh-CN.md#第一次使用)。
 2. 核对文件、标题、说明和分发权限后点击 **Publish!**。若 Steam 提示需要[创意工坊协议](https://steamcommunity.com/sharedfiles/workshoplegalagreement)，由账号所有者阅读并决定是否接受。
 3. 更新成功后用 **View this mod on Steam Workshop** 打开主模组物品页，核对 ID 仍为 `3862144480`，检查封面、描述和版本记录。
 4. 推荐图库顺序为[开局选人](../dist/in-game-cardui.png)、[露西换装](../dist/in-game-lucy.png)、[随机名单](../dist/in-game-pool.png)、[制作新角色](../dist/in-game-creator.png)、[动作对照](../dist/in-game-poses0.png)。最后一张取自测试版的同帧比较，正式版的动作区一次预览一人。
@@ -68,4 +68,4 @@ E:\Project\oni_skin\dist\DuplicantStudio
 
 作者可在主菜单通过「制作角色包」导出扩展，再用上传器发布自己的扩展文件夹。在**扩展的物品页**选择 **Add / Remove Required Items**，添加[复制人工坊 | Duplicant Studio](https://steamcommunity.com/sharedfiles/filedetails/?id=3862144480)。确认必需物品列表指向 `3862144480`。依赖方向为「扩展 → 复制人工坊」。主模组的必需物品留空。
 
-[作者指南](../examples/README.md) · [作者工具包](../dist/creator/DuplicantStudio-Authors.zip) · [Steamworks 创意工坊](https://partner.steamgames.com/doc/features/workshop/implementation?l=schinese)
+[作者指南](../examples/README.zh-CN.md) · [作者工具包](../dist/creator/DuplicantStudio-Authors.zip) · [Steamworks 创意工坊](https://partner.steamgames.com/doc/features/workshop/implementation?l=schinese)

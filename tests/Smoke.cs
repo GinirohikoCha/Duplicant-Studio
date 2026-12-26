@@ -26,6 +26,20 @@ namespace OniStudio {
             button.onClick.Invoke();
         }
         static void Snap(string name){
+            if(Environment.GetCommandLineArgs().Contains("-oscWorld")&&name=="arrival"){
+                var source=Shader.GetGlobalTexture("_LitTex");
+                if(source==null)throw new InvalidOperationException("Missing game camera texture");
+                var rt=RenderTexture.GetTemporary(source.width,source.height,24,RenderTextureFormat.ARGB32);
+                var old=RenderTexture.active;
+                var frame=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
+                try{
+                    Graphics.Blit(source,rt,new Vector2(1,-1),new Vector2(0,1));
+                    RenderTexture.active=rt;
+                    frame.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);
+                    File.WriteAllBytes(Path.Combine(dir,name+".png"),frame.EncodeToPNG());
+                }finally{RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.Destroy(frame);}
+                return;
+            }
             // The DLC matrix runs in a hidden game window, which may have a
             // portrait render target bound instead of the full screen.
             if(Environment.GetCommandLineArgs().Contains("-oscDlc"))return;
@@ -42,9 +56,32 @@ namespace OniStudio {
             int x=Mathf.Max(0,Mathf.FloorToInt(bottom.x)),y=Mathf.Max(0,Mathf.FloorToInt(bottom.y));
             int w=Mathf.Min(Screen.width,Mathf.CeilToInt(top.x))-x,h=Mathf.Min(Screen.height,Mathf.CeilToInt(top.y))-y;
             var frame=new Texture2D(w,h,TextureFormat.RGB24,false);
-            frame.ReadPixels(new Rect(x,y,w,h),0,0);frame.Apply();
-            File.WriteAllBytes(Path.Combine(dir,name+".png"),frame.EncodeToPNG());
-            UnityEngine.Object.Destroy(frame);
+            // A hidden Unity window has no readable back buffer. Draw the
+            // existing UI into a temporary camera target for the test.
+            var overlay=panel.GetComponentInParent<Canvas>();
+            var root=overlay.rootCanvas;
+            var prior=RenderTexture.active;
+            var mode=root.renderMode;var previousCamera=root.worldCamera;
+            float distance=root.planeDistance;bool sorting=overlay.overrideSorting;
+            var rt=RenderTexture.GetTemporary(Screen.width,Screen.height,24,RenderTextureFormat.ARGB32);
+            var camera=new GameObject("TestCanvas").AddComponent<Camera>();
+            try{
+                camera.enabled=false;camera.orthographic=true;camera.orthographicSize=Screen.height/2f;
+                camera.transform.position=new Vector3(Screen.width/2f,Screen.height/2f,-100);
+                camera.farClipPlane=400;camera.targetTexture=rt;
+                camera.clearFlags=CameraClearFlags.SolidColor;
+                root.renderMode=RenderMode.ScreenSpaceCamera;root.worldCamera=camera;root.planeDistance=100;
+                overlay.overrideSorting=false;
+                Canvas.ForceUpdateCanvases();camera.Render();RenderTexture.active=rt;
+                frame.ReadPixels(new Rect(x,y,w,h),0,0);frame.Apply();
+                File.WriteAllBytes(Path.Combine(dir,name+".png"),frame.EncodeToPNG());
+            }finally{
+                RenderTexture.active=prior;
+                root.worldCamera=previousCamera;root.planeDistance=distance;root.renderMode=mode;
+                overlay.overrideSorting=sorting;
+                camera.targetTexture=null;UnityEngine.Object.Destroy(camera.gameObject);
+                RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.Destroy(frame);
+            }
         }
         static IEnumerator CheckPacks(){
             try{
@@ -152,8 +189,25 @@ namespace OniStudio {
                           m.GetCurrentAnim().animFile.hashName==Assets.GetAnim("anim_"+extra[n-12]+"_kanim").GetData().hashName)),
                           (n<12?"":extra[n-12]+" ")+clips[n]+" frame "+key[n]+" actual "+models[3*j].currentFrame);
                 }
-                Snap("poses"+page);yield return new WaitForSecondsRealtime(.55f);
+                yield return CapturePanel("poses"+page,board);
                 group.gameObject.SetActive(false);UnityEngine.Object.Destroy(group.gameObject);
+            }
+            if(Environment.GetCommandLineArgs().Contains("-oscReview")){
+                // Sample the entire motion rather than checking only frame 0.
+                foreach(var clip in new[]{"floor_floor_1_0_loop","ladder_climb_up_loop","idle_slouch","cheer_loop","idle_pst"}){
+                    var group=Studio.Box(board,"Sequence",0,0,2220,1240,new Color32(42,80,96,255));
+                    for(int i=0;i<18;i++){
+                        var m=studio.Portrait(group,41+i%6*370,40+i/6*410,280,336,.25f);
+                        Studio.Dress(m,MinionStartingStats.CreateBodyData(cast[2]));
+                        if(clip=="floor_floor_1_0_loop")m.AddAnimOverrides(Assets.GetAnim("anim_loco_walk_kanim"));
+                        if(clip=="ladder_climb_up_loop")m.AddAnimOverrides(Assets.GetAnim("anim_climb_slow_kanim"));
+                        m.Play(clip,KAnim.PlayMode.Loop,0f);
+                        m.SetPositionPercent((i+.1f)/18f);m.SetDirty();
+                    }
+                    yield return new WaitForSecondsRealtime(.4f);
+                    yield return CapturePanel(clip,board);
+                    group.gameObject.SetActive(false);UnityEngine.Object.Destroy(group.gameObject);
+                }
             }
             UnityEngine.Object.Destroy(board.gameObject);panel.SetActive(true);
         }
@@ -191,8 +245,87 @@ namespace OniStudio {
             Check(Look.Current(Studio.Current.GetComponentInChildren<Accessorizer>()).Coat==Library.Preset(Library.Tanjiro).Coat,"DLC preview and roster tabs");
             Click("Close");
         }
+        static IEnumerator FaceAndPants(){
+            var tan=Library.Preset(Library.Tanjiro);
+            var lu=Library.Preset(Library.Lucy);
+            Check(lu?.Face!=null&&tan?.Face!=null&&lu.Face!=tan.Face&&lu.Pants!=tan.Pants,"Independent head and pants presets");
+            if(lu==null||tan==null)yield break;
+            var legacy=Newtonsoft.Json.JsonConvert.DeserializeObject<Look>("{\"Hair\":\"hair_001\",\"Eyes\":\"eyes_001\",\"Skin\":\"headshape_001\",\"Coat\":\"torso_001\"}");
+            Check(legacy.Valid()&&legacy.Face==null&&legacy.Pants=="pelvis","Legacy outfit defaults");
+            var missing=lu.Copy();missing.Pants="pelvis_osc_missing";
+            Check(!missing.Valid(),"Skip absent pants");
+            missing=lu.Copy();missing.Face="headshape_osc_missing";
+            Check(!missing.Valid(),"Skip absent face");
+            MenuEntry.Entry.SignalClick(KKeyCode.Mouse0);
+            yield return new WaitForSecondsRealtime(.7f);
+            var a=Studio.Current.GetComponentInChildren<Accessorizer>();
+            Click("Lucy");Click("Slot4");
+            yield return new WaitForSecondsRealtime(.7f);
+            Snap("lucy-face");yield return new WaitForSecondsRealtime(.4f);
+            Check(Look.Current(a).Face==lu.Face&&Look.Current(a).Pants==lu.Pants,"Lucy preview with custom face and pants");
+            var slots=Db.Get().AccessorySlots;
+            Check(a.GetAccessory(slots.Neck).Id=="neck_osc_5b9d8ea2"&&a.GetAccessory(slots.Belt).Id=="belt_osc_5b9d8ea2"
+                &&a.GetAccessory(slots.Eyes).Id==lu.Eyes&&lu.Eyes=="eyes_osc_5b9d8ea2","Animated eye style and matching clothing trim");
+            Check(!Studio.Current.GetComponentsInChildren<TMPro.TextMeshProUGUI>().Any(t=>t.isTextTruncated),"Outfit labels fit");
+            Click("Part0");Check(Look.Current(a).Face==tan.Face&&Look.Current(a).Hair==lu.Hair,"Face without changing hair");
+            Click("Part2");Check(Look.Current(a).Face==null,"Restore default face");
+            Click("Part1");Click("Slot5");Click("Part0");
+            Check(Look.Current(a).Pants==tan.Pants&&Look.Current(a).Face==lu.Face&&Look.Current(a).Coat==lu.Coat,"Pants without changing top");
+            Check(a.GetAccessory(slots.Belt).Id=="belt_osc_7e85383a"&&a.GetAccessory(slots.Neck).Id=="neck_osc_5b9d8ea2","Belt follows pants, collar follows top");
+            Click("Part2");Check(Look.Current(a).Pants=="pelvis","Restore default pants");
+            Check(a.GetAccessory(slots.Belt).Id=="belt","Restore default belt");
+            Click("Part1");Click("Save");
+            var saved=Library.TryRead(1);
+            Check(saved?.Face==lu.Face&&saved.Pants==lu.Pants,"Saved face and pants");
+            Click("Tanjiro");Click("Load");
+            Check(Look.Current(a).Pants==lu.Pants&&Look.Current(a).Face==lu.Face,"Load face and pants");
+            var pack=Studio.ExportPack(saved,new CharacterSpec{Name="Face Pants Test"});
+            var json=File.ReadAllText(Path.Combine(pack,"strings","duplicant-studio.json"));
+            Check(json.Contains(lu.Face)&&json.Contains(lu.Pants)&&json.Contains(lu.Eyes),"In-game export includes face, eyes and pants");
+            var basic=Studio.ExportPack(tan,new CharacterSpec{Name="Basic Eyes"});
+            var basicJson=File.ReadAllText(Path.Combine(basic,"strings","duplicant-studio.json"));
+            Check(!basicJson.Contains("EyeStyle")&&!basicJson.Contains("eyes_001"),"Vanilla eye IDs remain numeric");
+            foreach(var action in new[]{"Walk","Side","Climb","Bend","Cheer","Idle","Tanjiro"}){
+                Click(action);yield return new WaitForSecondsRealtime(.52f);
+                Snap(action);yield return new WaitForSecondsRealtime(.3f);
+            }
+            for(int n=2;n<=11;n++){
+                Click("SlotNext");
+                if(n==7){Click("StripNext");Click("Lucy");}
+                if(n==11){Click("StripNext");Click("Tanjiro");}
+                Click("Save");
+                yield return null;
+            }
+            Check(Library.Read(7)?.Face==lu.Face&&Library.Read(11)?.Pants==tan.Pants&&Library.Read(1)?.Face==lu.Face,"Grow beyond six without overwriting earlier outfits");
+            Click("RandomSuit");
+            Check(Roster.Current.RandomSuit()?.Pants==tan.Pants,"Random outfit 11");
+            Click("Close");yield return new WaitForSecondsRealtime(.45f);
+            MenuEntry.Entry.SignalClick(KKeyCode.Mouse0);yield return new WaitForSecondsRealtime(.55f);
+            Click("SlotPrev");Click("Load");
+            Check(Look.Current(Studio.Current.GetComponentInChildren<Accessorizer>()).Face==tan.Face,"Load slot 11 after reopening");
+            Click("RandomSuit");Click("StripPrev");Click("Suit7");Click("RandomSuit");
+            Check(Roster.Current.RandomSuit()?.Eyes==lu.Eyes,"Load and roll slot 7 after reopening");
+            yield return new WaitForSecondsRealtime(.45f);Snap("expanded");yield return new WaitForSecondsRealtime(.35f);
+            Click("Close");
+        }
         static IEnumerator Exercise(){
             yield return new WaitForSecondsRealtime(4f);
+            if(Environment.GetCommandLineArgs().Contains("-oscReview")){
+                MenuEntry.Entry.SignalClick(KKeyCode.Mouse0);
+                yield return new WaitForSecondsRealtime(.55f);
+                yield return Poses();
+                Click("Lucy");
+                foreach(int n in new[]{4,1,5}){
+                    Click("Slot"+n);
+                    yield return new WaitForSecondsRealtime(.55f);
+                    Snap("tab"+n);yield return new WaitForSecondsRealtime(.25f);
+                }
+                Click("Close");Debug.Log("[OSC-Test] Finished");Application.Quit();yield break;
+            }
+            if(Environment.GetCommandLineArgs().Contains("-oscParts")){
+                yield return FaceAndPants();
+                Debug.Log("[OSC-Test] Finished");Application.Quit();yield break;
+            }
             if(Environment.GetCommandLineArgs().Contains("-oscDlc")){
                 try{CheckDlc();}catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL DLC "+e);}
                 if(!Environment.GetCommandLineArgs().Contains("-oscCards")){
@@ -433,6 +566,7 @@ namespace OniStudio {
                 var second=screen.GetComponentsInChildren<CharacterContainer>().First(c=>c!=target&&Roll.CanSelect(c));
                 OpenCard(second);Click("Actor1");Click("Done");
                 Check(second.Stats.personality==Library.Actor(Library.Lucy),"Direct Lucy select");
+                Check(second.Stats.overrideOutfitID==null&&target.Stats.overrideOutfitID==null,"Selected pack characters keep their custom clothes");
             }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL pick "+e);}
             yield return new WaitForSecondsRealtime(1.6f);Snap("chosen");yield return new WaitForSecondsRealtime(.5f);
             try{
@@ -442,6 +576,8 @@ namespace OniStudio {
                 Check(Look.Current(a).Hair=="hair_osc_5b9d8ea2"&&target.Stats==before&&target.Stats.StartingLevels==attr,"Apply on card keeps stats");
                 before.ApplyAccessories(a.gameObject);
                 Check(Look.Current(a).Coat=="torso_osc_5b9d8ea2","Carry outfit when printed");
+                var lucy=Library.Preset(Library.Lucy);
+                Check(Look.Current(a).Face==lucy.Face&&Look.Current(a).Pants==lucy.Pants,"Carry face and pants from starter card");
                 var r=Roster.Current;var prev=r.Clone();
                 try{
                     foreach(var p in Roster.All())if(p.nameStringKey!=Library.Tanjiro&&!r.NoStart.Contains(p.nameStringKey))r.NoStart.Add(p.nameStringKey);
@@ -500,7 +636,7 @@ namespace OniStudio {
             var actors=Components.LiveMinionIdentities.Items;
             if(actors.Count==3){
                 var centre=(actors[0].transform.position+actors[1].transform.position+actors[2].transform.position)/3f;
-                CameraController.Instance.SetTargetPos(centre+Vector3.up,3.5f,false);
+                CameraController.Instance.SnapTo(centre+Vector3.up,2.4f);
                 yield return new WaitForSecondsRealtime(1.7f);Snap("arrival");
                 yield return new WaitForSecondsRealtime(1.4f);Snap("live");
                 yield return new WaitForSecondsRealtime(1.1f);Snap("live2");
@@ -509,9 +645,19 @@ namespace OniStudio {
             try {
                 var all=Components.LiveMinionIdentities.Items;
                 Check(all.Count==3,"New colony has 3 live dupes");
+                var selected=all.First(v=>v.nameStringKey==Library.Lucy);
+                var selectedLook=Look.Current(selected.GetComponent<Accessorizer>());
+                var wardrobe=selected.GetComponent<WearableAccessorizer>();
+                const ClothingOutfitUtility.OutfitType clothing=ClothingOutfitUtility.OutfitType.Clothing;
+                Check(selectedLook.Coat==Library.Preset(Library.Lucy).Coat&&selectedLook.Pants==Library.Preset(Library.Lucy).Pants&&
+                    !wardrobe.HasPermitCategoryItem(clothing,Database.PermitCategory.DupeTops)&&
+                    !wardrobe.HasPermitCategoryItem(clothing,Database.PermitCategory.DupeBottoms),"Directly selected Lucy is not covered by wardrobe layers");
                 var actor=all.First(v=>v.nameStringKey==third);
                 var a=actor.GetComponent<Accessorizer>();
                 Check(Look.Current(a).Hair==Library.Preset(Library.Tanjiro).Hair,"Edited starting appearance reaches live dupe");
+                var tan=Library.Preset(Library.Tanjiro);
+                Check(Look.Current(a).Face==tan.Face&&Look.Current(a).Pants==tan.Pants&&
+                    !actor.GetComponent<WearableAccessorizer>().HasPermitCategoryItem(ClothingOutfitUtility.OutfitType.Clothing,Database.PermitCategory.DupeBottoms),"Edited face and pants visible in colony");
                 Check(Look.Current(a).Coat==Library.Preset(Library.Tanjiro).Coat&&!actor.GetComponent<WearableAccessorizer>().HasPermitCategoryItem(ClothingOutfitUtility.OutfitType.Clothing,Database.PermitCategory.DupeTops),"Edited coat visible under wardrobe");
                 actor.gameObject.Trigger((int)GameHashes.RefreshUserMenu);
                 var buttons=Traverse.Create(Game.Instance.userMenu).Field<System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<KIconButtonMenu.ButtonInfo,float>>>("buttons").Value;
@@ -519,6 +665,8 @@ namespace OniStudio {
                 button.onClick();Check(Studio.Current!=null,"Live action button");
                 Click("Lucy");Click("Done");
                 Check(Look.Current(a).Hair==Library.Preset(Library.Lucy).Hair&&actor.nameStringKey==third,"Colony change preserves identity");
+                var lucy=Library.Preset(Library.Lucy);
+                Check(Look.Current(a).Face==lucy.Face&&Look.Current(a).Pants==lucy.Pants,"Colony change updates face and pants");
                 var pad=GameUtil.GetTelepad(ClusterManager.Instance.GetStartWorld().id).GetComponent<Telepad>();
                 ImmigrantScreen.InitializeImmigrantScreen(pad);
             }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL live "+e);}
@@ -527,6 +675,8 @@ namespace OniStudio {
                 var target=ImmigrantScreen.instance.GetComponentsInChildren<CharacterContainer>().First(c=>Roster.Standard(c.Stats.personality));
                 OpenCard(target);Check(Studio.Current!=null,"Open from printer");Click("Lucy");Click("Done");
                 Check(CandidateLook.Pending.TryGetValue(target.Stats,out var value)&&value.Hair==Library.Preset(Library.Lucy).Hair,"Print card remembers outfit");
+                var lu=Library.Preset(Library.Lucy);
+                Check(value?.Face==lu.Face&&value?.Pants==lu.Pants,"Print card remembers face and pants");
             }catch(Exception e){Debug.LogWarning("[OSC-Test] FAIL printer "+e);}
             yield return new WaitForSecondsRealtime(.7f);
             if(ImmigrantScreen.instance!=null)ImmigrantScreen.instance.Deactivate();

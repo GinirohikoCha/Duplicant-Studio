@@ -11,34 +11,48 @@ namespace OniStudio {
     // Stable accessory names survive database reordering. Never serialize a runtime hash or Unity object.
     [JsonObject(MemberSerialization.OptIn)]
     internal sealed class Look {
-        [JsonProperty] public string Hair, Eyes, Skin, Coat;
+        [JsonProperty] public string Hair, Eyes, Skin, Coat, Face;
+        [JsonProperty] public string Pants="pelvis";
         // Runtime intent on a candidate only. A saved or randomly assigned
         // outfit always includes its coat. A hair-only change leaves clothes on.
         [JsonIgnore] internal bool WearCoat=true;
-        internal static void RevealCoat(GameObject target){
+        [JsonIgnore] internal bool WearPants=true;
+        [JsonIgnore] internal bool ChangesClothes=>WearCoat||WearPants;
+        internal void RevealClothes(GameObject target){
             var w=target.GetComponent<WearableAccessorizer>();
             const ClothingOutfitUtility.OutfitType clothing=ClothingOutfitUtility.OutfitType.Clothing;
             if(w==null||!w.GetCustomClothingItems().TryGetValue(clothing,out var current))return;
             var items=current.Select(x=>x.Get()).ToArray();
-            if(items.Any(x=>x==null)||!items.Any(x=>x.Category==PermitCategory.DupeTops))return;
-            // ApplyClothingItems clears its input collection. Snapshot all
-            // non-top cosmetics before asking the game to rebuild this layer.
-            w.ApplyClothingItems(clothing,items.Where(x=>x.Category!=PermitCategory.DupeTops).ToArray());
+            if(items.Any(x=>x==null))return;
+            var keep=items.Where(x=>!(WearCoat&&x.Category==PermitCategory.DupeTops)
+                &&!(WearPants&&x.Category==PermitCategory.DupeBottoms)).ToArray();
+            if(keep.Length!=items.Length)w.ApplyClothingItems(clothing,keep);
         }
         public Look Copy() => (Look)MemberwiseClone();
-        public string Get(int i) => i==0? Hair : i==1? Eyes : i==2? Skin : Coat;
+        public string Get(int i) => i==0? Hair : i==1? Eyes : i==2? Skin : i==3? Coat : i==4? Face : Pants;
         public void Set(int i,string value) {
-            if(i==0) Hair=value; else if(i==1) Eyes=value; else if(i==2) Skin=value; else Coat=value;
+            if(i==0) Hair=value; else if(i==1) Eyes=value;
+            else if(i==2){Skin=value;Face=null;}
+            else if(i==3) Coat=value; else if(i==4) Face=value; else Pants=value;
+        }
+        // A painted face replaces only the head. The mouth and limbs still use a native skin.
+        Look WithHead(string head,string mouth){
+            if(head!=null&&CharacterPacks.Faces.Contains(head)){
+                Face=head;Skin=Derived(mouth,"mouth_","headshape_");
+            }else Skin=head;
+            return this;
         }
         public static Look From(Body b) {
             var s=Db.Get().AccessorySlots;
             return new Look { Hair=s.Hair.Lookup(b.hair)?.Id, Eyes=s.Eyes.Lookup(b.eyes)?.Id,
-               Skin=s.HeadShape.Lookup(b.headShape)?.Id, Coat=s.Body.Lookup(b.body)?.Id };
+               Pants=s.Pelvis.Lookup(b.pelvis)?.Id??"pelvis", Coat=s.Body.Lookup(b.body)?.Id }
+               .WithHead(s.HeadShape.Lookup(b.headShape)?.Id,s.Mouth.Lookup(b.mouth)?.Id);
         }
         public static Look Current(Accessorizer a) {
             var s=Db.Get().AccessorySlots;
             return new Look { Hair=a.GetAccessory(s.Hair)?.Id, Eyes=a.GetAccessory(s.Eyes)?.Id,
-               Skin=a.GetAccessory(s.HeadShape)?.Id, Coat=a.GetAccessory(s.Body)?.Id };
+               Pants=a.GetAccessory(s.Pelvis)?.Id??"pelvis", Coat=a.GetAccessory(s.Body)?.Id }
+               .WithHead(a.GetAccessory(s.HeadShape)?.Id,a.GetAccessory(s.Mouth)?.Id);
         }
         public static string Derived(string id,string prefix,string replacement) =>
            id!=null && id.StartsWith(prefix,StringComparison.OrdinalIgnoreCase) ? replacement+id.Substring(prefix.Length):null;
@@ -46,17 +60,29 @@ namespace OniStudio {
         public bool Valid() => Parts().All(a=>a!=null);
         public Accessory[] Parts() {
             var s=Db.Get().AccessorySlots;
-            return new[]{Find(s.Hair,Hair),Find(s.HatHair,"hat_"+Hair),Find(s.Eyes,Eyes),Find(s.HeadShape,Skin),
+            Accessory Trim(AccessorySlot slot,string owner,string prefix,string fallback){
+                var id=Derived(owner,prefix,fallback+"_");
+                if(id!=null&&CharacterPacks.Labels.ContainsKey(owner)){
+                    var extra=Find(slot,id);
+                    if(extra!=null&&extra.animFile==Find(prefix=="torso_"?s.Body:s.Pelvis,owner)?.animFile)return extra;
+                }
+                return Find(slot,fallback);
+            }
+            return new[]{Find(s.Hair,Hair),Find(s.HatHair,"hat_"+Hair),Find(s.Eyes,Eyes),Find(s.HeadShape,Face??Skin),
                 Find(s.Mouth,Derived(Skin,"headshape_","mouth_")), Find(s.ArmUpperSkin,Derived(Skin,"headshape_","arm_upper_")),
                 Find(s.ArmLowerSkin,Derived(Skin,"headshape_","arm_lower_")), Find(s.LegSkin,Derived(Skin,"headshape_","leg_skin_")),
                 Find(s.Body,Coat),Find(s.Arm,Derived(Coat,"torso_","arm_sleeve_")),
-                Find(s.ArmLower,Derived(Coat,"torso_","arm_lower_sleeve_"))};
+                Find(s.ArmLower,Derived(Coat,"torso_","arm_lower_sleeve_")),
+                Find(s.Pelvis,Pants),Find(s.Leg,Derived(Pants,"pelvis","leg")),
+                Trim(s.Neck,Coat,"torso_","neck"),Trim(s.Belt,Pants,"pelvis_","belt")};
         }
         public Body Overlay(Body b) {
             var a=Parts();
             b.hair=a[0].IdHash; b.eyes=a[2].IdHash; b.headShape=a[3].IdHash; b.mouth=a[4].IdHash;
             b.armUpperSkin=a[5].IdHash; b.armLowerSkin=a[6].IdHash; b.legSkin=a[7].IdHash;
             b.body=a[8].IdHash; b.arms=a[9].IdHash; b.armslower=a[10].IdHash;
+            b.pelvis=a[11].IdHash; b.legs=a[12].IdHash;
+            b.neck=a[13].IdHash;b.belt=a[14].IdHash;
             return b;
         }
         public void Apply(Accessorizer target) {
@@ -87,13 +113,13 @@ namespace OniStudio {
 
     internal static class Library {
         internal const string Tanjiro="OSC_TANJIROLUCY_TANJIRO", Lucy="OSC_TANJIROLUCY_LUCY";
-        internal static readonly string[] Titles={Ui.T("发型","Hair"),Ui.T("眼睛","Eyes"),Ui.T("肤色","Skin"),Ui.T("上衣","Tops")};
+        internal static readonly string[] Titles={Ui.T("发型","Hair"),Ui.T("眼睛","Eyes"),Ui.T("肤色","Skin"),Ui.T("上衣","Tops"),Ui.T("脸型","Face"),Ui.T("裤子","Pants")};
         static readonly Dictionary<string,string> Names=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase) {
             {"eyes_001",Ui.T("圆眼","Round Eyes")},{"eyes_002",Ui.T("短睫毛","Short Lashes")},{"eyes_003",Ui.T("圆粗眉","Thick Brows")},{"eyes_004",Ui.T("长睫毛","Long Lashes")},
             {"eyes_005",Ui.T("连眉","Unibrow")},{"eyes_006",Ui.T("浓眉","Bold Brows")},{"eyes_007",Ui.T("机械单眼","Bionic Eye")}
         };
         public static string Caption(string id) {
-            if(string.IsNullOrEmpty(id))return Ui.T("未设置","Not set");
+            if(id==null||id=="pelvis")return Ui.T("原版","Default");
             if(CharacterPacks.Labels.TryGetValue(id,out var name)||Names.TryGetValue(id,out name))return name;
             var suffix=id.Substring(id.LastIndexOf('_')+1);
             return int.TryParse(suffix,out int n)?Ui.T("原版  ","Base  ")+n.ToString("00"):suffix;
@@ -106,23 +132,39 @@ namespace OniStudio {
         }
         public static List<string>[] Choices(Look seed) {
             var s=Db.Get().AccessorySlots;
-            var slots=new[]{s.Hair,s.Eyes,s.HeadShape,s.Body};
-            var choices=new List<string>[4];
-            var test=seed.Copy();
-            for(int i=0;i<4;i++) {
+            var slots=new[]{s.Hair,s.Eyes,s.HeadShape,s.Body,s.HeadShape,s.Pelvis};
+            var choices=new List<string>[slots.Length];
+            for(int i=0;i<slots.Length;i++) {
+                var test=seed.Copy();
                 choices[i]=new List<string>();
+                if(i==4)choices[i].Add(null);
                 foreach(var a in slots[i].accessories) {
                     if(a==null || choices[i].Contains(a.Id)) continue;
+                    if(i==4&&!CharacterPacks.Faces.Contains(a.Id))continue;
+                    if(i==5&&a.Id!="pelvis"&&!CharacterPacks.Labels.ContainsKey(a.Id))continue;
                     test.Set(i,a.Id);
                     if(test.Valid())choices[i].Add(a.Id);
                 }
-                test.Set(i,seed.Get(i));
             }
             return choices;
         }
         // One file per slot. Existing files are only changed by the Save button.
         internal static string Storage=Path.Combine(KMod.Manager.GetDirectory(),"config","OSC.DuplicantStudio");
         static string FilePath(int slot)=>Path.Combine(Storage,"look-"+slot+".json");
+        public static List<int> OutfitSlots(){
+            // Keep IDs stable even if a player moves a file away or a pack goes missing.
+            // A sparse high-numbered file must not allocate all intervening slots.
+            var slots=new SortedSet<int>(Enumerable.Range(1,6));
+            if(Directory.Exists(Storage))foreach(var path in Directory.EnumerateFiles(Storage,"look-*.json")){
+                var name=Path.GetFileNameWithoutExtension(path);
+                if(name.Length>5&&int.TryParse(name.Substring(5),out int id)&&id>0&&name=="look-"+id)slots.Add(id);
+            }
+            int next=1;
+            while(File.Exists(FilePath(next)))next++;
+            slots.Add(next);
+            while((slots.Count+2)%4!=0)slots.Add(++next);
+            return slots.ToList();
+        }
         public static Look Read(int slot) {
             var file=FilePath(slot);
             if(!File.Exists(file))return null;

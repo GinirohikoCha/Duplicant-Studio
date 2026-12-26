@@ -4,10 +4,11 @@ import {build} from 'esbuild'
 
 import {source} from '../art/hair.mjs'
 import {coats} from '../art/coats.mjs'
+import {faces,pants,trims,liners} from '../art/parts.mjs'
 import {styles} from '../src/model.js'
 import {withPage} from './browser.mjs'
 
-const drawings=styles.map((s,i)=>s?[false,true].flatMap(hat=>s.frames.map((frame,v)=>source(i,v,frame,hat))):[]).concat(coats)
+const drawings=styles.map((s,i)=>s?[false,true].flatMap(hat=>s.frames.map((frame,v)=>source(i,v,frame,hat))):[]).concat(coats,faces,pants,trims,liners)
 let sprites
 await withPage(async page=>{
   sprites=await page.evaluate(rows=>Promise.all(rows.map(row=>Promise.all(row.map(async svg=>{
@@ -34,7 +35,9 @@ const template=await readFile('src/studio.html','utf8')
 const css=await readFile('src/style.css','utf8')
 const license=await readFile('node_modules/fflate/LICENSE','utf8')
 const html=template.replace('/*STYLES*/',()=>css).replace('/*APP*/',()=>
-  '/* fflate\n'+license+'*/\nconst ATLAS='+JSON.stringify(sprites.slice(0,styles.length))+';\nconst CLOTHING='+JSON.stringify(sprites.slice(styles.length))+';\n'+bundle.outputFiles[0].text.replace(/<\/script/ig,'<\\/script'))
+  '/* fflate\n'+license+'*/\n'+[['ATLAS',styles],['CLOTHING',coats],['FACES',faces],['PANTS',pants],['TRIMS',trims],['LINERS',liners]]
+    .map(([name,items])=>'const '+name+'='+JSON.stringify(sprites.splice(0,items.length))+';\n').join('')+
+    bundle.outputFiles[0].text.replace(/<\/script/ig,'<\\/script'))
 await mkdir('dist',{recursive:true})
 await writeFile('dist/ONI-Studio.html',html)
 console.log('Built standalone editor',html.length,'bytes')

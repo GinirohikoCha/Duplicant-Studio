@@ -10,7 +10,7 @@ namespace OniStudio {
         public override void OnLoad(Harmony harmony) {
             base.OnLoad(harmony);
             CreatorDirectory=System.IO.Path.Combine(mod.ContentPath,"Creator");
-            Debug.Log("[DuplicantStudio] Loaded 0.8.2 on "+KleiVersion.ChangeList);
+            Debug.Log("[DuplicantStudio] Loaded 0.9.0 on "+KleiVersion.ChangeList);
         }
     }
 

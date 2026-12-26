@@ -14,7 +14,7 @@ function hanafuda(x,y,r){
   path('M-2.7 8.4C-2.7 4.9 2.7 5 2.7 8.4C2.7 12 -2.7 12 -2.7 8.4','#da4143',.85))
 }
 const wine='#662335',black='#251421',red='#b54749'
-const scar=path('M11 -36L30 -35L35 -26L32 -17L26 -22L27 -17L20 -20L11 -13L13 -20L7 -18L14 -27L10 -26L16 -32Z','#953e30',1.05)+
+export const scar=path('M11 -36L30 -35L35 -26L32 -17L26 -22L27 -17L20 -20L11 -13L13 -20L7 -18L14 -27L10 -26L16 -32Z','#953e30',1.05)+
  fill('M16 -30L25 -31L23 -28L29 -24L21 -26L17 -22L19 -27L15 -25Z','#dd7750')
 function tanjiro(v,hat){
  const back=v===1,side=v===2
@@ -44,7 +44,7 @@ function tanjiro(v,hat){
   'M-22 -19L-27 -30M-20 -23L-22 -30M-6 7L-4 23L1 16M22 -27L20 -17M24 -23L24 -17M-31 1L-28 8M15 15L23 5',
   'M-18 -38Q1 -55 24 -49M-39 -23L-35 -31M-36 -22L-34 -27M-16 -9L-10 -14M-17 -5L-12 -9'
  ][v]
- return ear+(v===0?scar:'')+(hat?path(low,wine)+fill(['M-42 -19L-35 -8L-37 -2L-42 -12M35 -17L40 -12L38 -4Z','M-38 -18L38 -19L34 2L28 -2L19 14L16 11L2 23L-8 15L-18 22L-21 13L-26 16L-30 3L-34 6Z','M-40 -18L-5 -19L-20 -6L-25 -7L-34 10Z'][v],black):
+ return ear+(hat?path(low,wine)+fill(['M-42 -19L-35 -8L-37 -2L-42 -12M35 -17L40 -12L38 -4Z','M-38 -18L38 -19L34 2L28 -2L19 14L16 11L2 23L-8 15L-18 22L-21 13L-26 16L-30 3L-34 6Z','M-40 -18L-5 -19L-20 -6L-25 -7L-34 10Z'][v],black):
   path(edge,wine)+fill(shade,black)+fill(glow,red))+ink(etch)+(v===0?hanafuda(-34,10,6):'')
 }
 

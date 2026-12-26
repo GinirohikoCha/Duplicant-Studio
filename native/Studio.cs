@@ -26,7 +26,8 @@ namespace OniStudio {
         Personality initialActor,picked;
         Roster roster;
         bool starter,canChoose;
-        readonly Look[] saved=new Look[6];
+        List<int> slots;
+        readonly Dictionary<int,Look> saved=new Dictionary<int,Look>();
         static readonly Color32 Steel=new Color32(51,65,82,255), Sea=new Color32(39,112,124,255);
         List<string>[] choices;
         Look original,look;
@@ -40,7 +41,7 @@ namespace OniStudio {
         CharacterContainer card;
         MinionStartingStats stats;
         int slot;
-        bool previewOnly,overwrite,coatSelected;
+        bool previewOnly,overwrite,coatSelected,pantsSelected;
         bool pausedByStudio;
 
         internal static void Open(MinionIdentity live=null, CharacterContainer candidate=null, Accessorizer previewTarget=null) {
@@ -147,13 +148,13 @@ namespace OniStudio {
             look=original.Copy();
             choices=Library.Choices(original);
             foreach(var opts in choices){
-                var fav=opts.Where(v=>CharacterPacks.Labels.ContainsKey(v)||v.Contains("_osc_"))
+                var fav=opts.Where(v=>v!=null&&(CharacterPacks.Labels.ContainsKey(v)||v.Contains("_osc_")))
                     .OrderBy(v=>v.EndsWith("7e85383a")?0:v.EndsWith("5b9d8ea2")?1:2).ToList();
                 opts.RemoveAll(v=>fav.Contains(v));opts.InsertRange(0,fav);
             }
-            for(int i=0;i<6;i++)saved[i]=Library.TryRead(i+1);
-            slot=Array.FindIndex(saved,v=>v==null)+1;
-            if(slot==0)slot=1;
+            slots=Library.OutfitSlots();
+            foreach(int id in slots)saved[id]=Library.TryRead(id);
+            slot=slots.First(id=>saved[id]==null);
             mode=canChoose?0:1;
             roster=Roster.Current.Clone();
             panel=Frame(transform,"Panel",0,0,1100,732,new Color32(37,46,60,255));
@@ -215,13 +216,13 @@ namespace OniStudio {
             preview.Play(motion,KAnim.PlayMode.Loop,frozen?0f:1f);
             preview.SetPositionPercent(position);preview.SetDirty();
         }
-        void ShowLook(Look next,string name,bool changeCoat=true){
+        void ShowLook(Look next,string name,bool changeCoat=true,bool changePants=true){
             if(next==null||!next.Valid()){Status(Ui.T("该套装所需的部件没有载入。","Some parts of this outfit are missing."),true);return;}
-            coatSelected=changeCoat;
+            coatSelected=changeCoat;pantsSelected=changePants;
             look=next.Copy();lookTitle=name;subject.text=name;overwrite=false;Dress(preview,look.Overlay(basis));
         }
         void ResetLook(){
-            picked=initialActor;ShowLook(original,previewOnly?picked.Name:stats?.Name??dupe?.GetProperName()??picked.Name,false);
+            picked=initialActor;ShowLook(original,previewOnly?picked.Name:stats?.Name??dupe?.GetProperName()??picked.Name,false,false);
             page=Math.Max(0,choices[category].IndexOf(look.Get(category)))/PerPage;
             Status(canChoose?Ui.T("选择角色会按游戏规则重抽特质。只改外观请切换到「搭配套装」。","Picking a character rerolls traits. To keep the current stats, use Outfits."):Ui.T("点击部件即时试穿，保存的套装可跨存档使用。","Try on parts and save outfits to use across colonies."));
         }
@@ -232,7 +233,7 @@ namespace OniStudio {
                 if(!canChoose)Status(Ui.T("这里可以预览角色。开局选人卡可指定角色，已有复制人只更改外观。","Preview the cast here. Pick a character at game start or change an existing Duplicant’s look."));
             }else if(next==1){
                 page=Math.Max(0,choices[category].IndexOf(look.Get(category)))/PerPage;
-                Status(Ui.T("应用上衣或套装会取下遮挡它的衣橱上装，保留其他装扮和防护服。","Applying a look removes any wardrobe top covering it. Other equipment stays on."));
+                Status(Ui.T("更换上衣或裤子会取下对应的衣橱装扮，保留其他装备。","Changing a top or pants removes the matching wardrobe layer. Equipment stays on."));
             }else Status(Ui.T("勾选可随机出现的角色，保存后对之后的候选生效。手动选人不受限制。","Choose who can appear in random rolls, then save. Manual picks are unaffected."));
             Draw();
         }
@@ -311,16 +312,16 @@ namespace OniStudio {
                 }else Apply();
             },true).interactable=visible.Contains(picked);
         }
-        bool Same(Look other)=>other!=null&&look.Hair==other.Hair&&look.Coat==other.Coat&&look.Eyes==other.Eyes&&look.Skin==other.Skin;
+        bool Same(Look other)=>other!=null&&look.Hair==other.Hair&&look.Coat==other.Coat&&look.Eyes==other.Eyes&&look.Skin==other.Skin&&look.Face==other.Face&&look.Pants==other.Pants;
         void Wardrobe(){
-            // Keep the original six save locations in place as packs come and go.
-            int pages=2+(expansionLooks.Count+3)/4;
+            int total=2+slots.Count+expansionLooks.Count;
+            int pages=(total+3)/4;
             Btn("StripPrev","◀",463,80,34,173,()=>{strip=(strip+pages-1)%pages;Draw();},false,15);
             Btn("StripNext","▶",1041,80,34,173,()=>{strip=(strip+1)%pages;Draw();},false,15);
-            for(int i=0;i<4&&strip*4+i<8+expansionLooks.Count;i++){
+            for(int i=0;i<4&&strip*4+i<total;i++){
                 int n=strip*4+i-1;
-                if(n>6){
-                    string key=expansionLooks[n-7];
+                if(n>slots.Count){
+                    string key=expansionLooks[n-slots.Count-1];
                     var extra=Library.Preset(key);
                     var person=Library.Actor(key);
                     Card("PackLook"+i,person.Name,499+i*135,79,133,175,Same(extra),()=>{
@@ -330,7 +331,8 @@ namespace OniStudio {
                     },extra,person).interactable=extra!=null;
                     continue;
                 }
-                var outfit=n<1?Library.Preset(n<0?Library.Tanjiro:Library.Lucy):saved[n-1];
+                if(n>0)n=slots[n-1];
+                var outfit=n<1?Library.Preset(n<0?Library.Tanjiro:Library.Lucy):saved[n];
                 string title=n<0?Ui.T("炭治郎","Tanjiro"):n==0?Ui.T("露西","Lucy"):Ui.T("套装 ","Outfit ")+n.ToString("00");
                 string id=n<0?"Tanjiro":n==0?"Lucy":"Suit"+n;
                 var b=Card(id,title,499+i*135,79,133,175,n<=0?Same(outfit):n==slot&&Same(outfit),()=>{
@@ -342,40 +344,54 @@ namespace OniStudio {
                 },outfit);
                 b.interactable=outfit!=null||n>0;
             }
-            for(int i=0;i<4;i++){
-                int k=i;
-                ButtonAt(content,"Slot"+k,Library.Titles[k],466+i*151,263,149,42,category==k?Sea:Steel,()=>{
+            var order=new[]{0,4,1,2,3,5};
+            for(int i=0;i<order.Length;i++){
+                int k=order[i];
+                ButtonAt(content,"Slot"+k,Library.Titles[k],466+i*101,263,99,42,category==k?Sea:Steel,()=>{
                     category=k;page=Math.Max(0,choices[k].IndexOf(look.Get(k)))/PerPage;Draw();
+                    if(k==2||k==4)Status(Ui.T("自绘脸型自带颜色。选择肤色可恢复原版脸型，眼睛仍可单独更换。","Painted faces include their color. Pick a skin to restore a base face. Eyes are separate."));
                 },18);
             }
             var s=Db.Get().AccessorySlots;
-            var type=new[]{s.Hair,s.Eyes,s.HeadShape,s.Body}[category];
+            var type=new[]{s.Hair,s.Eyes,s.HeadShape,s.Body,s.HeadShape,s.Pelvis}[category];
             var items=choices[category];
             for(int i=0;i<PerPage&&page*PerPage+i<items.Count;i++){
                 string item=items[page*PerPage+i];int x=468+151*(i%4),y=311+125*(i/4);
-                bool selected=look.Get(category)==item;
+                bool selected=look.Get(category)==item&&(category!=2||look.Face==null);
                 var tile=ButtonAt(content,"Part"+i,"",x,y,146,120,selected?Sea:Steel,()=>{
-                    var next=look.Copy();next.Set(category,item);ShowLook(next,Ui.T("自定义搭配","Custom Look"),coatSelected||category==3);Draw();
+                    var next=look.Copy();next.Set(category,item);ShowLook(next,Ui.T("自定义搭配","Custom Look"),coatSelected||category==3,pantsSelected||category==5);Draw();
                     Status(Ui.T("已更换","Changed ")+Library.Titles[category]+Ui.T("。点击空套装可直接保存。",". Click an empty slot to save this look."));
                 });
                 tile.GetComponent<Plate>().selected=selected;
-                if(category==0){
-                    var sample=look.Copy();sample.Hair=item;
+                if(category==0||category==4){
+                    var sample=look.Copy();sample.Set(category,item);
                     Head(tile.transform,sample,73,44,77);
+                }else if(category==5){
+                    var sample=look.Copy();sample.Pants=item;
+                    // Show the waist and both legs at the same scale as a
+                    // top icon. Hide upper body layers only on this UI copy.
+                    var model=Portrait(tile.transform,18,-137,110,217,.285f);
+                    Dress(model,sample.Overlay(basis));
+                    BaseMinionConfig.ConfigureSymbols(model.gameObject,false);
+                    foreach(var part in new[]{"belt","pelvis","leg","foot"})model.SetSymbolVisiblity(part,true);
+                    foreach(var part in new[]{"snapto_hair","snapto_eyes","snapto_mouth","snapto_headshape","arm_lower","arm_upper","hand"})
+                        model.SetSymbolVisiblity(part,false);
+                    model.Play("idle_default",KAnim.PlayMode.Loop,0f);
+                    model.SetPositionPercent(0);model.SetDirty();
                 }else Icon(tile.transform,type,item,18,8,110,77);
                 TextAt(tile.transform,Library.Caption(item),6,85,134,28,16,Color.white);
             }
             Pager(page,Math.Max(1,(items.Count+7)/8),571,p=>{page=p;Draw();});
             Btn("SlotPrev","◀",21,665,41,46,()=>StepSlot(-1));
-            TextAt(content,Ui.T("套装 ","Outfit ")+slot.ToString("00")+(saved[slot-1]==null?Ui.T("   空"," · Empty"):Ui.T("   已存"," · Saved")),65,665,149,46,17,Gold);
+            TextAt(content,Ui.T("套装 ","Outfit ")+slot.ToString("00")+(saved[slot]==null?Ui.T("   空"," · Empty"):Ui.T("   已存"," · Saved")),65,665,149,46,17,Gold);
             Btn("SlotNext","▶",216,665,41,46,()=>StepSlot(1));
-            Btn("Load",Ui.T("读取","Load"),267,665,75,46,()=>{ShowLook(saved[slot-1],Ui.T("套装 ","Outfit ")+slot.ToString("00"));page=Math.Max(0,choices[category].IndexOf(look.Get(category)))/8;Draw();}).interactable=saved[slot-1]!=null;
+            Btn("Load",Ui.T("读取","Load"),267,665,75,46,()=>{ShowLook(saved[slot],Ui.T("套装 ","Outfit ")+slot.ToString("00"));page=Math.Max(0,choices[category].IndexOf(look.Get(category)))/8;Draw();}).interactable=saved[slot]!=null;
             bool random=roster.Outfits.Contains(slot);
             ButtonAt(content,"RandomSuit",random?Ui.T("已加入随机搭配","In Random Pool"):Ui.T("加入随机搭配","Add to Pool"),354,665,165,46,random?Sea:Steel,()=>{
                 if(!roster.Outfits.Remove(slot))roster.Outfits.Add(slot);
                 var commit=Roster.Current.Clone();commit.Outfits=roster.Outfits.ToList();commit.Save();Draw();
                 Status(random?Ui.T("该套装已退出随机搭配。","Removed this outfit from the random pool."):Ui.T("新生成的普通复制人会从已加入的套装中随机穿一套。","New regular Duplicants will wear a random outfit from the pool."));
-            }).interactable=saved[slot-1]!=null&&saved[slot-1].Valid();
+            }).interactable=saved[slot]!=null&&saved[slot].Valid();
             Btn("Reset",Ui.T("还原","Reset"),586,664,123,48,()=>{ResetLook();Draw();});
             Btn("Save",Ui.T("保存套装","Save Outfit"),719,664,163,48,SaveSlot);
             Btn("Done",previewOnly?Ui.T("完成","Done"):Ui.T("应用外观","Apply Look"),892,664,188,48,Apply,true).interactable=previewOnly||Roster.Standard(stats?.personality??initialActor);
@@ -401,12 +417,18 @@ namespace OniStudio {
             img.sprite=Def.GetUISpriteFromMultiObjectAnim(file,item,true,item);img.preserveAspect=true;img.raycastTarget=false;
         }
         void StepSlot(int delta){
-            slot=(slot+delta+5)%6+1;strip=slot<=2?0:1;overwrite=false;Draw();
-            Status(saved[slot-1]==null?Ui.T("这个位置可以保存当前搭配。","Save your current look in this empty slot."):Ui.T("点击「读取」试穿，点击「保存套装」可覆盖。","Click Load to try it on, or Save Outfit to overwrite it."));
+            int index=(slots.IndexOf(slot)+delta+slots.Count)%slots.Count;
+            slot=slots[index];strip=(index+2)/4;overwrite=false;Draw();
+            Status(saved[slot]==null?Ui.T("这个位置可以保存当前搭配。","Save your current look in this empty slot."):Ui.T("点击「读取」试穿，点击「保存套装」可覆盖。","Click Load to try it on, or Save Outfit to overwrite it."));
         }
         void SaveSlot(){
-            if(!overwrite&&saved[slot-1]!=null){overwrite=true;Status(Ui.T("再次点击保存会覆盖套装 ","Click Save Outfit again to overwrite Outfit ")+slot.ToString("00")+Ui.T("。","."),true);return;}
-            Library.Write(slot,look);saved[slot-1]=look.Copy();overwrite=false;strip=slot<=2?0:1;
+            if(!overwrite&&saved[slot]!=null){overwrite=true;Status(Ui.T("再次点击保存会覆盖套装 ","Click Save Outfit again to overwrite Outfit ")+slot.ToString("00")+Ui.T("。","."),true);return;}
+            Library.Write(slot,look);saved[slot]=look.Copy();overwrite=false;
+            if(saved.Values.All(x=>x!=null)){
+                slots=Library.OutfitSlots();
+                foreach(int id in slots)if(!saved.ContainsKey(id))saved[id]=null;
+            }
+            strip=(slots.IndexOf(slot)+2)/4;
             Draw();Status(Ui.T("已保存到套装 ","Saved as Outfit ")+slot.ToString("00")+Ui.T("。可以跨存档使用，也可以设为随机搭配。",". You can use it in any save or add it to the random pool."));
         }
         void Pool(){
@@ -449,20 +471,23 @@ namespace OniStudio {
         void Apply(){
             if(previewOnly){Deactivate();return;}
             if(receiver==null||(stats!=null&&(card==null||card.Stats!=stats))){Status(Ui.T("目标已改变，请重新选择复制人。","The target changed. Select a Duplicant again."),true);return;}
+            look.WearCoat=coatSelected;look.WearPants=pantsSelected;
             look.Apply(receiver);
             if(stats!=null){
                 var pending=look.Copy();
-                pending.WearCoat=coatSelected||(CandidateLook.Pending.TryGetValue(stats,out var previous)&&previous.WearCoat);
+                if(CandidateLook.Pending.TryGetValue(stats,out var previous)){
+                    pending.WearCoat|=previous.WearCoat;pending.WearPants|=previous.WearPants;
+                }
                 CandidateLook.Pending.Remove(stats);CandidateLook.Pending.Add(stats,pending);
-                if(coatSelected)TraverseCreateOutfit();
-            }else if(coatSelected)Look.RevealCoat(receiver.gameObject);
+                if(look.ChangesClothes)TraverseCreateOutfit();
+            }else if(look.ChangesClothes)look.RevealClothes(receiver.gameObject);
             Deactivate();
         }
         void TraverseCreateOutfit(){
             var t=HarmonyLib.Traverse.Create(card);
             t.Field<int>("outfitSelectorIndex").Value=-1;
             t.Method("RefreshOutfitSelector").GetValue();
-            Look.RevealCoat(receiver.gameObject);
+            look.RevealClothes(receiver.gameObject);
         }
     }
 }

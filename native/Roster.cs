@@ -46,7 +46,7 @@ namespace OniStudio {
             if(Outfits.Count==0)return null;
             // Saved outfits are shared by colonies with different content. Try
             // slots without replacement and leave unavailable outfits intact.
-            var slots=Outfits.Where(id=>id>=1&&id<=6).Distinct().ToList();
+            var slots=Outfits.Where(id=>id>=1).Distinct().ToList();
             while(slots.Count>0){
                 int i=UnityEngine.Random.Range(0,slots.Count);
                 var suit=Library.TryRead(slots[i]);
@@ -103,11 +103,25 @@ namespace OniStudio {
     }
     [HarmonyPatch(typeof(CharacterContainer),"UpdateDefaultOutfitSelector")]
     internal static class DefaultOutfit {
+        // A character chosen directly (or rolled without an outfit pool) still
+        // needs its custom clothes visible. ONI can otherwise assign a default
+        // wardrobe template after applying the character's accessory data.
+        internal static bool TryGet(MinionStartingStats stats,out Look look){
+            look=null;
+            if(stats?.personality?.nameStringKey==null)return false;
+            bool edited=CandidateLook.Pending.TryGetValue(stats,out look);
+            if(CharacterPacks.Looks.TryGetValue(stats.personality.nameStringKey,out var preset)){
+                look=edited?look.Copy():preset.Copy();
+                look.WearCoat=(edited&&look.WearCoat)||CharacterPacks.Labels.ContainsKey(look.Coat);
+                look.WearPants=(edited&&look.WearPants)||look.Pants!="pelvis";
+            }
+            return look!=null&&look.ChangesClothes;
+        }
         static bool Prefix(CharacterContainer __instance,ref int ___outfitSelectorIndex,KBatchedAnimController ___animController){
-            if(__instance.Stats==null||!CandidateLook.Pending.TryGetValue(__instance.Stats,out var look)||!look.WearCoat)return true;
+            if(!TryGet(__instance.Stats,out var look))return true;
             ___outfitSelectorIndex=-1;
             Traverse.Create(__instance).Method("RefreshOutfitSelector").GetValue();
-            if(___animController!=null)Look.RevealCoat(___animController.gameObject);
+            if(___animController!=null)look.RevealClothes(___animController.gameObject);
             return false;
         }
     }
@@ -117,8 +131,8 @@ namespace OniStudio {
     [HarmonyPatch(typeof(MinionStartingStats),nameof(MinionStartingStats.ApplyOutfit))]
     internal static class CandidateCoat {
         static void Postfix(MinionStartingStats __instance,GameObject go){
-            if(__instance.overrideOutfitID==null&&CandidateLook.Pending.TryGetValue(__instance,out var look)&&look.WearCoat)
-                Look.RevealCoat(go);
+            if(__instance.overrideOutfitID==null&&DefaultOutfit.TryGet(__instance,out var look))
+                look.RevealClothes(go);
         }
     }
 }

@@ -1,63 +1,46 @@
-# 给《复制人工坊》制作角色包
+# Character packs for Duplicant Studio
 
-玩家启用 **复制人工坊 | Duplicant Studio** 和你的扩展即可。主模组负责注册人物、读取部件、显示原生界面和管理随机名单。你只发布自己的数据和素材，不需要写 C# 或分发 DLL。
+**English** · [简体中文](README.zh-CN.md)
 
-## 先选一种做法
+A character pack is a separate *Oxygen Not Included* mod. Players enable it alongside [Duplicant Studio](https://steamcommunity.com/sharedfiles/filedetails/?id=3862144480), which registers the characters and supplies the editor and rosters. Ship the data and art for your pack. The main mod provides the DLL.
 
-| 你想做什么 | 从哪里开始 | 导出结果 |
+## Choose a starting point
+
+- **Use existing parts.** From the main menu, open **Duplicant Studio → Outfits**, choose a look, then click **Create Pack**. Enter the name, bio, reactions and availability. Select **Export Pack → Export Folder**. One `Crew_…` folder is created under `Documents\Klei\OxygenNotIncluded\mods\config\OSC.DuplicantStudio\Exports`. The in-game exporter supports base game and bundled parts.
+- **Draw your own.** In **Create Pack**, click **Open Art Editor**. The tool runs offline. Click **Tools Folder** to locate `ONI-Studio.html` and `DuplicantStudio-Authors.zip`. You can also [download the kit from GitHub](https://github.com/GinirohikoCha/Duplicant-Studio/blob/main/dist/creator/DuplicantStudio-Authors.zip). Extract it outside the mod directory to avoid losing work during updates.
+- **Edit a manifest.** Copy [MyFirstPack](MyFirstPack) for one character or [StudioExample](StudioExample) for two with different availability. The author kit also includes `examples/EmberCrew` with four custom hairstyles. In the source repository the release script puts that example under `dist/creator`.
+
+## Prepare your art
+
+Open the [offline editor](../dist/ONI-Studio.html) in a browser after downloading it. Load the [EmberCrew project](../dist/EmberCrew.oni.json) or start a team in **Profile**. Save your project before switching. Each project can hold 1–16 characters.
+
+Download hair templates under **Hair Fit** and the rest under **Look**. Use transparent PNGs, up to 8 MB per file and 4096 pixels on the longest side. Leave the template canvas and transparent margins intact.
+
+| Part | PNGs in import order | Fit notes |
 | --- | --- | --- |
-| 用现有发型、眼睛、肤色和上衣拼一个新角色 | 游戏主菜单 → 复制人工坊 → 搭配套装 → 制作角色包 | 一个可直接测试的 `Crew_…` 文件夹 |
-| 把自己画的发型和衣服带进游戏 | 游戏主菜单 → 复制人工坊 → 制作角色包 → 打开素材工具 | 可继续编辑的 `.oni.json` 工程，以及可解压测试的 ZIP |
+| Hair | Front, back, right | A single front image can be reused. Leave the face open in front and draw the full hair mass at the back. |
+| Hat hair | Optional second set of three views | Supply all six hair images for separate hat art. Otherwise the editor crops the regular hair at the hat brim. |
+| Face | Front, back, right | Three square images. Paint the head color, outline and markings. Keep the animated eyes and mouth clear. |
+| Top | Front, back, right, upper sleeve, lower sleeve | Square torso images, then 1:2 and 6:7 sleeves. Preserve the elbow margin. |
+| Pants | Front, back, right, leg, bent, folded, straight | Three square hip images and four 2:3 leg images. Keep the knee and ankle margins. |
+| Collar and belt | Front and back for each optional piece | Expand **Collar** when importing a top or **Belt** when importing pants. Both views must be 25:16. Leave both empty to use the editor preset. |
 
-从 0.8.1 起，订阅主模组就有离线工具。点「工具文件夹」可以找到 `ONI-Studio.html` 和 `DuplicantStudio-Authors.zip`。前者可直接用浏览器打开，后者解压到模组目录外可查看示例、指南和检查脚本。请把自己的工程和素材保存在订阅目录外，以免更新时被覆盖。
+Hair positioning uses the imported aspect ratio. A 464 × 464 PNG uses the 116 × 116 head grid, regardless of the hairstyle selected before import. Use **Hair Fit** to adjust each view separately. If covering an ear, extend the lock below the ear in both the front and side views. Compare the hat preview too.
 
-未安装游戏时也可[下载作者工具包](https://github.com/GinirohikoCha/Duplicant-Studio/blob/main/dist/creator/DuplicantStudio-Authors.zip)，解压后用浏览器打开 `dist/ONI-Studio.html`。两种方式做出的角色包都可以作为独立扩展发布到 Steam 创意工坊。
+Export a ZIP, then save the editable `.oni.json` with the final IDs. Check idle, side, back, walking, bending, climbing and hat poses in the game. The offline preview uses reference poses. The game controls the live animations.
 
-## 第一次用离线素材工具
+## Test and publish
 
-1. **试一套现成的造型。** 点右上角「打开」，选择工具包里的 `dist/EmberCrew.oni.json`。在左侧切换成员，在中间看「正面」「侧面」「背面」和「戴帽」。点「保存工程」可下载一份可编辑的副本。
-2. **创建自己的角色。** 进入「角色档案」点「新建单人小队」，填写名字、角色 ID 和简介，选好压力反应和喜悦反应。新建会替换当前工程，先保存想保留的修改。
-3. **下载模板并画图。** 发型在「发型校准 → 下载发型模板」，衣服在「外观 → 上衣 → 下载模板」。用绘图软件打开模板，保留画布、透明背景和四周留白。以狐耳发型为例，耳朵和发饰一起画进发型，正面给脸留空，背面画完整后脑。袖子分两段，方便手肘弯曲。
-4. **导入并检查。** 在「外观」分别点「导入 PNG」「导入上衣」，按下表逐格选文件。用「发型校准」逐方向调整位置和大小。先看正面发际线有没有挡眼睛，再看背面有没有露出头皮，最后检查戴帽时是否穿过帽沿。
-5. **保留工程并测试。** 点「导出角色包」，填写模组显示名和独有的模组 ID，点「下载 ZIP」。再点「保存工程」保存最终 ID。解压后把直接包含 `mod.yaml` 的文件夹放到 Windows 文档下的 `Klei\OxygenNotIncluded\mods\Local`，同时启用主模组和角色包，重启后试走路、弯腰和爬梯。
+1. Extract the ZIP if needed. Copy the folder containing `mod.yaml` directly into `Documents\Klei\OxygenNotIncluded\mods\Local`. Enable your pack and Duplicant Studio, then restart. Avoid enabling local and Workshop copies together.
+2. Under **Characters**, use the arrows beside **All Packs** to find your pack. Check the two **Rosters** columns. Printing Pod Only characters should be absent from starting cards. Try a new colony, the Printing Pod, outfit changes and a save/reload.
+3. Open **Oxygen Not Included Uploader** from Steam's Tools library. Use **Add** for the first upload or **Edit** on your existing item for updates. Upload only your pack folder. Exclude the main DLL, author kit and project files.
+4. On your Workshop item, select **Add/Remove Required Items** and add [Duplicant Studio](https://steamcommunity.com/sharedfiles/filedetails/?id=3862144480). Verify that the link points to `3862144480`. The manifest dependency and the Workshop setting are separate.
 
-| 入口 | 对应的透明 PNG | 定位要点 |
-| --- | --- | --- |
-| 导入 PNG | 正面、背面、朝右侧面 | 建议备齐三个方向。只传正面时，其他方向会复用正面。 |
-| 单独绘制帽下发型 | 可选，同样三个方向 | 不上传时工具自动裁去帽沿上方。想单独绘制时需同时提供三张常规图和三张帽下图。 |
-| 导入上衣 | 正面、背面、朝右侧面、上臂袖、前臂袖 | 三张躯干为正方形，两张袖子的宽高比分别为 1∶2、6∶7。保留模板留白，避免动作时错位。 |
+A fresh in-game export creates new IDs. Keep the original `staticID` and character keys when updating. To merge characters, put the entries under one `Characters` object with unique keys and include the animation folders they use.
 
-导入发型时，工具按图片的宽高比识别模板。比如三张图都是 464 × 464 时，按 116 × 116 的头部坐标放置，导入前选哪个发型都一样。非模板比例会补透明边。要让鬓发盖住人耳，正面和侧面都要画到耳朵下方，切换方向检查眼睛有没有被遮住。旧工程会保留原来的定位，如果之前导入的方图被压扁，请重新导入原图。
+## Manifest reference
 
-正面以待机为参考，侧面和背面以爬梯为参考。侧身扶梯时可以看到衣服背面的图案。检查侧身走路、弯腰和欢呼时的效果，请把导出的角色包放进游戏，在「搭配套装」里切换动作。
-
-单张 PNG 最大 8 MB，长边不超过 4096 像素。一个离线工程可编辑 1 至 16 人。保留绘图源文件和 `.oni.json`，以后修改同一个扩展时沿用模组 ID 和角色 ID。
-
-## 把角色包发布到 Steam 创意工坊
-
-1. 在 Steam 库的「工具」里启动 **Oxygen Not Included Uploader**。首次发布选 **Add**，更新时选原条目再点 **Edit**。
-2. **只上传自己的角色包文件夹**，也就是打开后能直接看到 `mod.yaml`、`mod_info.yaml` 和 `strings` 的那一层。自绘包还会有 `anim`。无需附带主模组 DLL、作者工具包或工程文件。
-3. 填写名称、说明和预览图，测试确认后发布。进入**自己新发布的扩展页面**，在「所有者控制」中点「添加/移除必需物品」（Add/Remove Required Items），选择[复制人工坊 | Duplicant Studio](https://steamcommunity.com/sharedfiles/filedetails/?id=3862144480)。
-4. 保存后检查扩展页上的必需物品能否跳到 `3862144480`。工具会在包内清单写入 `"Requires": "OSC.DuplicantStudio"`，Steam 的必需物品仍需在网页上添加。其他玩家订阅并启用这两个物品后即可使用。
-
-## 从游戏里做第一个角色
-
-1. 在游戏主菜单打开「复制人工坊」，在「搭配套装」中选好发型、肤色、眼睛和上衣。可以先点「选择角色」挑一个基础外观。
-2. 点「制作角色包」，输入姓名、简介，选择性别、压力反应、喜悦反应，再选择「开局与打印舱」或「仅打印舱」。点「导出角色包」和「导出文件夹」。
-3. Windows 文档目录下的 `Klei\OxygenNotIncluded\mods\config\OSC.DuplicantStudio\Exports\Crew_…` 就是新包。复制整个 `Crew_…` 文件夹到 `Klei\OxygenNotIncluded\mods\Local`，启用扩展并重启。
-4. 主菜单进入「选择角色」，用「全部来源」两侧箭头切换到你的包。点角色试穿，在「随机名单」核对两列开关。「仅打印舱」的角色不会出现在开局选人卡上。
-
-每次导出会新建目录和 ID。更新已发布的角色时，在上次发布的目录中保留 `staticID` 和 `Characters` 下的角色 ID，只替换该角色的字段。要合并多人，将其他文件中 `Characters` 下的键和值复制到同一个 `Characters` 对象内，确保键名唯一。游戏内导出可引用原版与主模组内置部件，选用了其他作者的自绘部件时会提示更换。
-
-## 从模板开始
-
-| 文件夹 | 可以试什么 |
-| --- | --- |
-| [MyFirstPack](MyFirstPack) | 改小葵的名字、外观和个性。只需要三个文件。 |
-| [StudioExample](StudioExample) | 晴空小队有两名成员。小风可在开局出现，小雨只进打印舱。 |
-| `EmberCrew` | 星火小队有四套自绘发型，包含普通与帽下帧。作者工具包内放在 `examples`，源码工程中由发行脚本生成在 `dist/creator`。 |
-
-复制 `MyFirstPack` 并改文件夹名。在 `mod.yaml` 填入自己的标题、说明、唯一的 `staticID`，例如 `Mira.Greenhouse`。游戏中的来源名使用该标题。保留 `mod_info.yaml` 的游戏版本和 API 设置，更新时增加 `version`。保持下面的层级和文件名，使用 UTF-8。
+Use UTF-8. Set a unique `staticID` such as `Mira.Greenhouse` in `mod.yaml`. Its title appears in the source filter. Keep the game and API settings in `mod_info.yaml` and increment `version` on updates.
 
 ```text
 Greenhouse/
@@ -67,7 +50,7 @@ Greenhouse/
     duplicant-studio.json
 ```
 
-`strings/duplicant-studio.json` 的可用示例
+Example `strings/duplicant-studio.json`
 
 ```json
 {
@@ -92,34 +75,41 @@ Greenhouse/
 }
 ```
 
-## v1 字段
+The only top-level fields are `Schema`, `Requires` and `Characters`. A manifest can contain 1–128 characters and must fit in 1 MiB. IDs are 2–96 characters, start with a letter and use ASCII letters, digits and underscores. They are uppercased on load. Prefix them with your author and pack names. `OSC_TANJIROLUCY_` is reserved.
 
-清单顶层只接受 `Schema`、`Requires`、`Characters`。每包可有 1 至 128 人，清单最大 1 MiB。角色 ID 为 2 至 96 位，以英文字母开头，允许英文字母、数字和下划线，加载时转为大写。建议使用作者和包名作前缀。主模组保留 `OSC_TANJIROLUCY_` 开头的角色 ID。
+| Field | Value and default |
+| --- | --- |
+| `Name`, `NameZh` | Default name required, Chinese translation optional. Up to 64 characters each. |
+| `Description`, `DescriptionZh` | Up to 512 characters each. Chinese falls back to the default text. |
+| `Gender` | `Male`, `Female` or `NB` (default). |
+| `StressTrait` | `UglyCrier` (default), `Aggressive`, `BingeEater` or `StressVomiter`. |
+| `JoyTrait` | `SuperProductive` (default), `BalloonArtist`, `SparkleStreaker` or `StickerBomber`. |
+| `HeadShape`, `Eyes` | Game indices, each defaulting to 1. A painted face retains the native skin for the mouth and limbs. |
+| `Hair`, `Body` | Game index (default 1) or a hair or torso symbol. |
+| `Face`, `Pants` | Optional `headshape_` and `pelvis_` symbols. Pants require a matching `leg_` symbol. |
+| `EyeStyle` | Optional animated `eyes_` symbol. Keep `Eyes` as the native fallback. |
+| `Anim` | Custom KAnim name without `_kanim`. Omit for base and bundled parts. |
+| `HairName`, `BodyName`, `FaceName`, `PantsName` | Optional part captions up to 64 characters. Fallback is the character name. |
+| `Printable` | Defaults to `true`. Set to `false` to hide the character from regular selection and printing while registering their parts. |
+| `StartingMinion` | Defaults to `true`. Set to `false` for Printing Pod Only when printable. |
 
-| 字段 | 可填内容 | 缺省值 |
+Field names are case-sensitive. Use booleans without quotes. Text excludes control characters, angle brackets and braces. Use existing indices from 1 to 999. Exporting a look from the game is a good way to check them. Keep identical keys across languages.
+
+### Built-in symbols
+
+Use these directly without copying art. Faces, pants and custom eye animations require Duplicant Studio v0.9.0 or later.
+
+| Field | Tanjiro | Lucy |
 | --- | --- | --- |
-| `Name`、`NameZh` | 默认名必填，可另填中文名，各最多 64 个字符 | 中文缺省时使用默认名 |
-| `Description`、`DescriptionZh` | 简介各最多 512 个字符，中文缺省时使用默认简介 | 空 |
-| `Gender` | `Male`、`Female`、`NB` | `NB` |
-| `StressTrait` | `UglyCrier` 大哭、`Aggressive` 毁坏、`BingeEater` 狂吃、`StressVomiter` 呕吐 | `UglyCrier` |
-| `JoyTrait` | `SuperProductive` 超级生产力、`BalloonArtist` 气球艺术家、`SparkleStreaker` 闪光飞奔者、`StickerBomber` 贴纸炸弹人 | `SuperProductive` |
-| `HeadShape`、`Eyes` | 可用的游戏整数编号。肤色同时作用于头、嘴和四肢 | 各为 1 |
-| `Hair`、`Body` | 原版编号或自定义发型、上衣符号 | 各为 1 |
-| `Anim` | 自绘部件的动画资源名，省略 `_kanim` 后缀 | 使用原版和内置部件时省略 |
-| `HairName`、`BodyName` | 自绘部件在搭配页显示的名称，各最多 64 个字符 | 角色名 |
-| `Printable` | `false` 会从开局、打印舱和常规图鉴都隐藏该人物，保留注册记录和部件 | `true` |
-| `StartingMinion` | `false` 表示仅打印舱，受 `Printable` 限制 | `true` |
+| `Hair` | `hair_osc_7e85383a` | `hair_osc_5b9d8ea2` |
+| `Body` | `torso_osc_7e85383a` | `torso_osc_5b9d8ea2` |
+| `Face` | `headshape_osc_7e85383a` | `headshape_osc_5b9d8ea2` |
+| `Pants` | `pelvis_osc_7e85383a` | `pelvis_osc_5b9d8ea2` |
+| `EyeStyle` | Omit | `eyes_osc_5b9d8ea2` |
 
-字段区分大小写，布尔值不加引号。名字和简介不含控制字符、尖括号或花括号。部件编号范围为 1 至 999，实际以游戏中存在的部件为准。最稳妥的取号方法是先在游戏中试穿，再导出查看。内置部件可直接使用下列符号，无需复制资源。
+### Custom animation files
 
-| 内置造型 | `Hair` | `Body` |
-| --- | --- | --- |
-| 炭治郎 | `hair_osc_7e85383a` | `torso_osc_7e85383a` |
-| 露西 | `hair_osc_5b9d8ea2` | `torso_osc_5b9d8ea2` |
-
-## 加入自绘部件
-
-上面的[离线素材工具](../dist/ONI-Studio.html)会自动生成动画资源，可用[星火工程](../dist/EmberCrew.oni.json)查看示例。手动制作时，自绘发型须含 `hair_作者后缀` 和 `hat_hair_作者后缀`，自绘上衣须含 `torso_作者后缀`、`arm_sleeve_作者后缀`、`arm_lower_sleeve_作者后缀`。实际后缀使用小写英文字母开头的 2 至 96 位小写字母、数字或下划线。`Anim` 使用小写英文字母开头的 1 至 111 位小写字母、数字或下划线。一个角色的自绘部件需来自其指定的同一份 KAnim。
+The editor generates these files. For manual builds, keep each character's custom symbols in the KAnim named by `Anim`. For `"Anim": "mira_sunny_parts"`, the layout is
 
 ```text
 anim/assets/mira_sunny_parts/
@@ -128,18 +118,21 @@ anim/assets/mira_sunny_parts/
   mira_sunny_parts_anim.bytes
 ```
 
-这组文件对应 `"Anim": "mira_sunny_parts"`。游戏使用原生骨架和动作，离线预览仅供绘制时参考。进游戏后检查正面、侧身、背面、行走、弯腰、爬梯、戴帽与定格换装。
+Use lowercase ASCII letters, digits and underscores, starting with a letter. Symbol suffixes take 2–96 characters and animation names take 1–111.
 
-## 检查和发布
+- Pair `hair_` with `hat_hair_` using the same suffix.
+- Pair `torso_` with `arm_sleeve_` and `arm_lower_sleeve_`. An optional `neck_` with that suffix uses frames 0 and 1.
+- `headshape_` and `leg_` each need frames 0–3. `pelvis_` and an optional `belt_` need coverage for 0–4 and 10–26. The leg and belt use the pelvis suffix.
+- `eyes_` needs frames 0–27 and 29–44. Packs without optional trim symbols use the game's collar or belt.
 
-在作者工具包根目录可用 PowerShell 7.4 或更高版本运行下列可选检查。把最后的路径换成你的扩展目录。脚本检查目录、依赖、字段、重复键和动画文件是否齐全。具体部件编号、图集和动作还需实机确认。
+## Validation
+
+From the kit or repository root, run PowerShell 7.4+ with your own folder as the final argument.
 
 ```powershell
 pwsh -NoProfile -File .\tools\validate.ps1 .\examples\MyFirstPack
 ```
 
-[JSON Schema](duplicant-studio.schema.json) 可在编辑器设置中关联到 `**/strings/duplicant-studio.json`。无需向清单中添加额外字段。
+Associate the [JSON Schema](duplicant-studio.schema.json) with `**/strings/duplicant-studio.json` in your editor settings. The script checks layout, fields, dependencies, duplicate keys and required files. Confirm the actual indices and animation fit in game.
 
-- 游戏内看不到角色时，在 Windows 的 `%USERPROFILE%\AppData\LocalLow\Klei\Oxygen Not Included\Player.log` 搜索 `[DuplicantStudio]`。`registered 2/2` 表示两人都已注册。`Skipped` 后会标明包名、角色或清单和原因。
-- 重复清单字段、错误的前置或版本会跳过整份清单。单人字段或部件无效时跳过该人。同名角色不会覆盖已经加载的人物。先加载内置角色，其他扩展按 `staticID` 排序。缺少主模组时扩展不会自行注册人物。
-- 在新测试档实测开局、打印舱、换装和存读档。使用这些角色或部件的存档需要保留相应扩展。不要同时启用本地版和工坊版的同一扩展。
+Search `%USERPROFILE%\AppData\LocalLow\Klei\Oxygen Not Included\Player.log` for `[DuplicantStudio]`. A line reading `registered 2/2` means both characters loaded. Check `Skipped` for rejection reasons. Duplicate fields or an invalid dependency or schema version invalidate the manifest. A bad character entry is skipped individually. Bundled characters load first, then packs in `staticID` order. A later duplicate cannot overwrite an earlier character.

@@ -71,7 +71,7 @@ function checkPack(bytes,project){
   for(const c of project.crew){
     const key=keyFor(project,c)
     assert.equal(json[key].Name,c.en)
-    assert.equal(json[key].Eyes,c.eye)
+    assert.equal(json[key].Eyes,c.eye===8?4:c.eye)
     assert.equal(json[key].StartingMinion,c.printable&&c.starting)
     assert.equal(json[key].NameZh,c.name)
     assert.equal(json[key].DescriptionZh,c.bio)
@@ -85,11 +85,15 @@ function checkPack(bytes,project){
     const read=()=>{o+=4;return build.readInt32LE(o-4)}
     const text=(n=read())=>{o+=n;return build.toString('utf-8',o-n,o)}
     const float=()=>{o+=4;return build.readFloatLE(o-4)}
-    assert.deepEqual([text(4),read(),read(),read(),text()],['BILD',10,c.outfit?5:2,c.outfit?32:6,base])
+    const extra=(c.face?1:0)+(c.pants?3:0)+(c.outfit?1:0)+(c.eye===8?1:0)
+    assert.equal(png.height,c.eye===8?2048:c.pants?1600:extra?1536:1024)
+    assert.deepEqual([text(4),read(),read(),read(),text()],['BILD',10,(c.outfit?5:2)+extra,
+      (c.outfit?34:6)+(c.face?4:0)+(c.pants?32:0)+(c.eye===8?44:0),base])
+    const rect=()=>[float(),float(),float(),float()].map((v,i)=>Math.round(v*(i%2?png.height:png.width)))
     const ids=[json[key].Hair,'hat_'+json[key].Hair]
     const areas=[]
     function occupied(x,y,u,v){
-      assert.ok(x>0&&y>0&&u<=1024&&v<=1024&&x<u&&y<v)
+      assert.ok(x>0&&y>0&&u<=png.width&&v<=png.height&&x<u&&y<v)
       for(const [l,t,r,b] of areas)assert.ok(x>=r+2||u+2<=l||y>=b+2||v+2<=t,'Overlapping atlas cells')
       areas.push([x,y,u,v])
     }
@@ -100,7 +104,7 @@ function checkPack(bytes,project){
         const {width,height,left,top}=geom(c,i)
         assert.deepEqual([read(),read(),read()],[i,1,0])
         assert.deepEqual([float(),float(),float(),float()],[2*left+width+[-14.5,-14.95,-11][i],2*top+height+[60.45,60.65,59.95][i],width*2,height*2].map(Math.fround))
-        const [x,y,u,v]=[float(),float(),float(),float()].map(a=>a*1024)
+        const [x,y,u,v]=rect()
         occupied(x,y,u,v)
         assert.ok(u-x===width*2&&v-y===height*2)
         let count=0,distinct=false
@@ -140,7 +144,7 @@ function checkPack(bytes,project){
           assert.deepEqual([read(),read(),read()],[starts[i],starts[i+1]-starts[i],0])
           const box=[float(),float(),float(),float()]
           if(!i)assert.deepEqual(box,first.map(Math.fround))
-          const [x,y,u,v]=[float(),float(),float(),float()].map(a=>a*1024)
+          const [x,y,u,v]=rect()
           occupied(x,y,u,v)
           assert.equal(u-x,Math.round(box[2]/2)*2);assert.equal(v-y,Math.round(box[3]/2)*2)
           if(c.outfit===1||c.outfit===2)checkPose(png,slot,starts[i],x,y,u,v)
@@ -150,6 +154,36 @@ function checkPack(bytes,project){
         }
       }
     }else assert.equal(json[key].Body,c.body)
+    const parts=[]
+    const suffix=json[key].Hair.slice(4)
+    assert.equal(json[key].Face,c.face?'headshape'+suffix:undefined)
+    assert.equal(json[key].Pants,c.pants?'pelvis'+suffix:undefined)
+    assert.equal(json[key].EyeStyle,c.eye===8?'eyes'+suffix:undefined)
+    if(c.face)parts.push(['headshape',[0,1,2,3]])
+    if(c.pants)parts.push(['pelvis',[0,1,2,3,4,10,11,12,20,21,22,23,24,26]],['leg',[0,1,2,3]])
+    if(c.outfit)parts.push(['neck',[0,1]])
+    if(c.pants)parts.push(['belt',[0,1,2,3,4,10,11,12,20,21,22,23,24,26]])
+    if(c.eye===8)parts.push(['eyes',Array.from({length:45},(_,i)=>i).filter(i=>i!==28)])
+    for(const [slot,frames] of parts){
+      const id=slot+suffix,h=symbolID(id)
+      ids.push(id)
+      assert.deepEqual([read(),read(),read(),read(),read()],[h,h,0,0,frames.length])
+      for(const index of frames){
+        const hold=slot==='pelvis'||slot==='belt'?(index===12?8:index===24?2:1):1
+        assert.deepEqual([read(),read(),read()],[index,hold,0])
+        const box=[float(),float(),float(),float()]
+        if(slot==='leg')assert.deepEqual(box,[14,32,72,108])
+        if(slot==='headshape'&&!index)assert.deepEqual(box,[-8.5,-60.5,176,176])
+        const [x,y,u,v]=rect()
+        occupied(x,y,u,v)
+        assert.ok(y>=1024)
+        let visible=0
+        for(let row=y;row<v;row++)for(let column=x;column<u;column++){
+          if(png.data[(row*png.width+column)*4+3]>120)visible++
+        }
+        assert.ok(visible>80&&visible<(u-x)*(v-y),slot+' frame '+index)
+      }
+    }
     assert.equal(read(),ids.length)
     for(const id of ids)assert.deepEqual([read(),text()],[symbolID(id),id])
     assert.equal(o,build.length)
@@ -244,14 +278,38 @@ await run(async p=>{
   const coat=unzipSync(await download(p,'[data-action=coatTemplate]'))
   const images=['0-front','1-back','2-right','3-upper','4-lower'].map(n=>({name:n+'.png',mimeType:'image/png',buffer:Buffer.from(coat[n+'.png'])}))
   await click('[data-action=coatPNG]')
+  const trim=async (name,files)=>{
+    for(const [i,view] of ['front','back'].entries()){
+      const key=name+'-'+view+'.png'
+      await p.setInputFiles('#'+name+i,{name:key,mimeType:'image/png',buffer:Buffer.from(files[key])})
+    }
+  }
+  await trim('neck',coat)
   for(const [i,img] of images.entries())await p.setInputFiles('#coat'+i,i===4?images[0]:img)
   await click('#ok');await p.locator('#error').filter({hasText:'比例'}).waitFor();assert.match(await p.locator('#error').innerText(),/比例/)
   await p.setInputFiles('#coat4',images[4]);await click('#ok')
+  for(const [kind,count] of [['face',3],['pants',7]]){
+    const files=unzipSync(await download(p,'[data-action='+kind+'Template]'))
+    const pieces=Object.keys(files).filter(f=>/^\d-.*\.png$/.test(f)).sort()
+      .map(name=>({name,mimeType:'image/png',buffer:Buffer.from(files[name])}))
+    assert.equal(pieces.length,count)
+    await click('[data-action='+kind+'PNG]')
+    if(kind==='pants')await trim('belt',files)
+    for(const [i,img] of pieces.entries())await p.setInputFiles('#'+kind+i,i===0?images[3]:img)
+    await click('#ok');await p.locator('#error').filter({hasText:'比例'}).waitFor()
+    await p.setInputFiles('#'+kind+'0',pieces[0]);await click('#ok')
+  }
   await click('[data-crew="0"]');await click('[data-pick=outfit][data-val="0"]')
   const saved=await download(p,'#save'),project=JSON.parse(saved)
   assert.equal(project.crew[0].outfit,0)
   assert.equal(project.crew[1].outfit,3)
   assert.equal(project.crew[1].clothes.length,5)
+  assert.equal(project.crew[1].neckArt.length,2)
+  assert.equal(project.crew[1].beltArt.length,2)
+  for(const [kind,count] of [['face',3],['pants',7]]){
+    assert.equal(project.crew[1][kind],3)
+    assert.equal(project.crew[1][kind+'Art'].length,count)
+  }
   await p.setInputFiles('#file',{name:'outfit.json',mimeType:'application/json',buffer:saved})
   await p.getByText('已打开工程',{exact:true}).waitFor()
   await click('#export');checkPack(await download(p,'#ok'),project)
@@ -351,7 +409,7 @@ await withPage(async p=>{
   assert.equal(await lang(),'en')
   assert.ok((await download(p,'#save')).equals(before))
   await p.click('[data-tab=look]')
-  for(const s of ['[data-action=png]','[data-action=coatPNG]','#export','#help']){
+  for(const s of ['[data-action=png]','[data-action=coatPNG]','[data-action=facePNG]','[data-action=pantsPNG]','#export','#help']){
     await p.click(s);await ui();await p.click('#close')
   }
   await p.click('#export');checkPack(await download(p,'#ok'),JSON.parse(before))
