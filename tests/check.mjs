@@ -6,6 +6,7 @@ import {bodySymbols} from '../src/clothes.js'
 import {symbolID} from '../src/pack.js'
 import {unzipSync,strFromU8} from 'fflate'
 import {PNG} from 'pngjs'
+import {checkLegFit} from './leg-fit.mjs'
 
 // Empty DLC restrictions are ONI's default for the base game and every pack.
 function checkDlcMetadata(yaml){
@@ -166,6 +167,7 @@ function checkPack(bytes,project){
     if(c.outfit)parts.push(['neck',[0,1]])
     if(c.pants)parts.push(['belt',[0,1,2,3,4,10,11,12,20,21,22,23,24,26]])
     if(c.eye===8)parts.push(['eyes',Array.from({length:45},(_,i)=>i).filter(i=>i!==28)])
+    const joints={pelvis:[],leg:[]}
     for(const [slot,frames] of parts){
       const id=slot+suffix,h=symbolID(id)
       ids.push(id)
@@ -178,6 +180,7 @@ function checkPack(bytes,project){
         if(slot==='headshape'&&!index)assert.deepEqual(box,[-8.5,-60.5,176,176])
         const [x,y,u,v]=rect()
         occupied(x,y,u,v)
+        if(joints[slot])for(let i=index;i<index+hold;i++)joints[slot][i]={box,x,y,u,v}
         assert.ok(y>=1024)
         let visible=0
         for(let row=y;row<v;row++)for(let column=x;column<u;column++){
@@ -186,6 +189,7 @@ function checkPack(bytes,project){
         assert.ok(visible>80&&visible<(u-x)*(v-y),slot+' frame '+index)
       }
     }
+    if(c.pants===1||c.pants===2)checkLegFit(png,joints,key)
     assert.equal(read(),ids.length)
     for(const id of ids)assert.deepEqual([read(),text()],[symbolID(id),id])
     assert.equal(o,build.length)

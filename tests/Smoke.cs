@@ -144,6 +144,24 @@ namespace OniStudio {
             if(Environment.GetCommandLineArgs().Contains("-oscCards")){yield return NewColony();yield break;}
             Debug.Log("[OSC-Test] Finished"); Application.Quit();
         }
+        // Optional geometry trace for checking each leg independently. A connected
+        // outline of the whole character can hide a leg touching only the other leg.
+        static void TraceLegs(KBatchedAnimController model,int index){
+            var anim=model.GetCurrentAnim();
+            var tag=anim.animFile.animBatchTag;
+            var group=KAnimBatchManager.Instance().GetBatchGroupData(tag);
+            using(var trace=new StreamWriter(Path.Combine(dir,"joints-"+index+".txt"))){
+                for(int k=0;k<model.GetCurrentNumFrames();k++){
+                    if(!anim.TryGetFrame(tag,k,out var frame))continue;
+                    for(int j=0;j<frame.numElements;j++){
+                        var el=group.GetFrameElement(frame.firstElementIdx+j);
+                        var name=HashCache.Get().Get(el.symbol);
+                        if(name=="pelvis"||name=="leg")
+                            trace.WriteLine(k+" "+name+" "+el.frame+" "+el.transform);
+                    }
+                }
+            }
+        }
         static IEnumerator Poses(){
             var studio=Studio.Current;
             var root=(RectTransform)studio.transform;
@@ -189,16 +207,20 @@ namespace OniStudio {
                           m.GetCurrentAnim().animFile.hashName==Assets.GetAnim("anim_"+extra[n-12]+"_kanim").GetData().hashName)),
                           (n<12?"":extra[n-12]+" ")+clips[n]+" frame "+key[n]+" actual "+models[3*j].currentFrame);
                 }
+                if(Environment.GetCommandLineArgs().Contains("-oscJoints"))
+                    for(int j=0;j<6;j++)TraceLegs(models[j*3],page*6+j);
                 yield return CapturePanel("poses"+page,board);
                 group.gameObject.SetActive(false);UnityEngine.Object.Destroy(group.gameObject);
             }
             if(Environment.GetCommandLineArgs().Contains("-oscReview")){
+                var args=Environment.GetCommandLineArgs();
+                int actor=args.Contains("-oscVanilla")?0:args.Contains("-oscTanjiro")?1:2;
                 // Sample the entire motion rather than checking only frame 0.
                 foreach(var clip in new[]{"floor_floor_1_0_loop","ladder_climb_up_loop","idle_slouch","cheer_loop","idle_pst"}){
                     var group=Studio.Box(board,"Sequence",0,0,2220,1240,new Color32(42,80,96,255));
                     for(int i=0;i<18;i++){
                         var m=studio.Portrait(group,41+i%6*370,40+i/6*410,280,336,.25f);
-                        Studio.Dress(m,MinionStartingStats.CreateBodyData(cast[Environment.GetCommandLineArgs().Contains("-oscTanjiro")?1:2]));
+                        Studio.Dress(m,MinionStartingStats.CreateBodyData(cast[actor]));
                         if(clip=="floor_floor_1_0_loop")m.AddAnimOverrides(Assets.GetAnim("anim_loco_walk_kanim"));
                         if(clip=="ladder_climb_up_loop")m.AddAnimOverrides(Assets.GetAnim("anim_climb_slow_kanim"));
                         m.Play(clip,KAnim.PlayMode.Loop,0f);
