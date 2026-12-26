@@ -24,8 +24,10 @@ namespace OniStudio {
             if(w==null||!w.GetCustomClothingItems().TryGetValue(clothing,out var current))return;
             var items=current.Select(x=>x.Get()).ToArray();
             if(items.Any(x=>x==null))return;
+            bool matchingShoes=WearPants&&Footwear()?.Id.StartsWith("foot_",StringComparison.Ordinal)==true;
             var keep=items.Where(x=>!(WearCoat&&x.Category==PermitCategory.DupeTops)
-                &&!(WearPants&&x.Category==PermitCategory.DupeBottoms)).ToArray();
+                &&!(WearPants&&x.Category==PermitCategory.DupeBottoms)
+                &&!(matchingShoes&&x.Category==PermitCategory.DupeShoes)).ToArray();
             if(keep.Length!=items.Length)w.ApplyClothingItems(clothing,keep);
         }
         public Look Copy() => (Look)MemberwiseClone();
@@ -58,23 +60,33 @@ namespace OniStudio {
            id!=null && id.StartsWith(prefix,StringComparison.OrdinalIgnoreCase) ? replacement+id.Substring(prefix.Length):null;
         public static Accessory Find(AccessorySlot slot,string id) => string.IsNullOrEmpty(id)?null:slot.Lookup(id);
         public bool Valid() => Parts().All(a=>a!=null);
+        static Accessory Trim(AccessorySlot slot,string owner,string prefix,string fallback){
+            var s=Db.Get().AccessorySlots;
+            var id=Derived(owner,prefix,fallback+"_");
+            if(id!=null&&CharacterPacks.Labels.ContainsKey(owner)){
+                var extra=Find(slot,id);
+                if(extra!=null&&extra.animFile==Find(prefix=="torso_"?s.Body:s.Pelvis,owner)?.animFile)return extra;
+            }
+            return Find(slot,fallback);
+        }
+        Accessory Footwear()=>Trim(Db.Get().AccessorySlots.Foot,Pants,"pelvis_","foot");
+        // Only replace an unrelated native shoe if the selected pants include
+        // their own footwear. Switching out of a matched set clears its shoe.
+        static Accessory ShoeFor(Accessory selected,Accessory prior){
+            if(selected.Id!="foot"||prior==null||prior.Id=="foot")return selected;
+            var owner=Derived(prior.Id,"foot_","pelvis_");
+            return owner!=null&&CharacterPacks.Labels.ContainsKey(owner)&&
+                Find(Db.Get().AccessorySlots.Pelvis,owner)?.animFile==prior.animFile ? selected : prior;
+        }
         public Accessory[] Parts() {
             var s=Db.Get().AccessorySlots;
-            Accessory Trim(AccessorySlot slot,string owner,string prefix,string fallback){
-                var id=Derived(owner,prefix,fallback+"_");
-                if(id!=null&&CharacterPacks.Labels.ContainsKey(owner)){
-                    var extra=Find(slot,id);
-                    if(extra!=null&&extra.animFile==Find(prefix=="torso_"?s.Body:s.Pelvis,owner)?.animFile)return extra;
-                }
-                return Find(slot,fallback);
-            }
             return new[]{Find(s.Hair,Hair),Find(s.HatHair,"hat_"+Hair),Find(s.Eyes,Eyes),Find(s.HeadShape,Face??Skin),
                 Find(s.Mouth,Derived(Skin,"headshape_","mouth_")), Find(s.ArmUpperSkin,Derived(Skin,"headshape_","arm_upper_")),
                 Find(s.ArmLowerSkin,Derived(Skin,"headshape_","arm_lower_")), Find(s.LegSkin,Derived(Skin,"headshape_","leg_skin_")),
                 Find(s.Body,Coat),Find(s.Arm,Derived(Coat,"torso_","arm_sleeve_")),
                 Find(s.ArmLower,Derived(Coat,"torso_","arm_lower_sleeve_")),
                 Find(s.Pelvis,Pants),Find(s.Leg,Derived(Pants,"pelvis","leg")),
-                Trim(s.Neck,Coat,"torso_","neck"),Trim(s.Belt,Pants,"pelvis_","belt")};
+                Trim(s.Neck,Coat,"torso_","neck"),Trim(s.Belt,Pants,"pelvis_","belt"),Footwear()};
         }
         public Body Overlay(Body b) {
             var a=Parts();
@@ -83,6 +95,7 @@ namespace OniStudio {
             b.body=a[8].IdHash; b.arms=a[9].IdHash; b.armslower=a[10].IdHash;
             b.pelvis=a[11].IdHash; b.legs=a[12].IdHash;
             b.neck=a[13].IdHash;b.belt=a[14].IdHash;
+            b.foot=ShoeFor(a[15],Db.Get().AccessorySlots.Foot.Lookup(b.foot)).IdHash;
             return b;
         }
         public void Apply(Accessorizer target) {
@@ -90,6 +103,7 @@ namespace OniStudio {
             if(parts.Any(a=>a==null))throw new InvalidOperationException(Ui.T("缺少所选部件，请检查模组","A selected part is missing. Check your installed mods."));
             // Change only appearance slots. ApplyBodyData on a live dupe would remove the hat and other equipment.
             var prior=parts.Select(p=>target.GetAccessory(p.slot)).ToArray();
+            parts[15]=ShoeFor(parts[15],prior[15]);
             var previousBody=target.bodyData;
             try {
                 for(int i=0;i<parts.Length;i++) {

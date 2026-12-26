@@ -1,7 +1,7 @@
 import {geom,pickFrame,skin,shirts,hatCut} from './model.js'
 
 import {poses,piece} from './preview.js'
-import {partImage,extraSymbols} from './parts.js'
+import {partImage,extraSymbols,hasFootwear} from './parts.js'
 export {prepareOutfit} from './preview.js'
 
 // Independently drawn editor illustration, with a head-centred pixel grid.
@@ -65,7 +65,7 @@ function glove(open){
 }
 
 // Pelvis and left/right leg transforms in the same reference poses as the top.
-// Keeping the native shoe separate lets the cuff move under it as in ONI.
+// The foot track is independent of the shin even if they share a pivot.
 const lowerPoses=[
  [[1,.4946,.0739,-.0626,.4963,7.436,80.043],[3,.467,.1426,-.227,.5568,-4.625,77.726],[3,.517,-.0163,-.1305,.5767,19.983,79.812]],
  [[20,.4968,.0512,-.1157,.4675,-3.974,76.665],[3,.4885,.0883,-.1125,.6229,6.946,80.286],[2,.063,-.4986,-.3929,-.0919,-14.254,72.63]],
@@ -77,7 +77,8 @@ function pants(c,view){
  const parts=lowerPoses[view].map(([index,...matrix],i)=>{
    const f=(i?legs:hips).frames.find(f=>f.start===index)
    const [x,y,w,h]=f.box
-   const shoe=i?solid(['M0 39Q16 38 16 55Q17 67 6 67Q-4 67 0 39Z','M1 27Q20 23 17 41Q9 56 -4 44Z','M0 19Q18 9 19 29Q9 45 -6 32Z','M-9 40L11 40V59Q8 73 -8 65Z'][index]):''
+   const shoe=!i?'':hasFootwear(c)?paintPart(partImage(c,'foot',index),x-w/2,y-h/2,w,h):
+     solid(['M0 39Q16 38 16 55Q17 67 6 67Q-4 67 0 39Z','M1 27Q20 23 17 41Q9 56 -4 44Z','M0 19Q18 9 19 29Q9 45 -6 32Z','M-9 40L11 40V59Q8 73 -8 65Z'][index])
    return group('matrix('+matrix.join(' ')+')',paintPart(partImage(c,'pants',f.part),x-w/2,y-h/2,w,h)+shoe)
  })
  return parts[2]+parts[0]+parts[1]

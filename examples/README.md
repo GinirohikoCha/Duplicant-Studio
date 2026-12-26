@@ -24,6 +24,7 @@ Download hair templates under **Hair Fit** and the rest under **Look**. Use tran
 | Top | Front, back, right, upper sleeve, lower sleeve | Square torso images, then 1:2 and 6:7 sleeves. Preserve the elbow margin. |
 | Pants | Front, back, right, leg, bent, folded, straight | Three square hip images and four 2:3 leg images. Keep the knee and ankle margins. |
 | Collar and belt | Front and back for each optional piece | Expand **Collar** when importing a top or **Belt** when importing pants. Both views must be 25:16. Leave both empty to use the editor preset. |
+| Footwear | Optional set of four 2:3 PNGs | Select Tanjiro's pants and download their templates for an example. Draw each shoe on the matching leg canvas, hide the leg before exporting the PNG, then import all four under **Footwear**. Leave empty to use the game's shoes. |
 
 Hair positioning uses the imported aspect ratio. A 464 × 464 PNG uses the 116 × 116 head grid, regardless of the hairstyle selected before import. Use **Hair Fit** to adjust each view separately. If covering an ear, extend the lock below the ear in both the front and side views. Compare the hat preview too.
 
@@ -122,7 +123,7 @@ Use lowercase ASCII letters, digits and underscores, starting with a letter. Sym
 
 - Pair `hair_` with `hat_hair_` using the same suffix.
 - Pair `torso_` with `arm_sleeve_` and `arm_lower_sleeve_`. An optional `neck_` with that suffix uses frames 0 and 1.
-- `headshape_` and `leg_` each need frames 0–3. `pelvis_` and an optional `belt_` need coverage for 0–4 and 10–26. The leg and belt use the pelvis suffix.
+- `headshape_`, `leg_` and optional `foot_` each need frames 0–3. `pelvis_` and an optional `belt_` need coverage for 0–4 and 10–26. The leg, belt and footwear use the pelvis suffix.
 - `eyes_` needs frames 0–27 and 29–44. Packs without optional trim symbols use the game's collar or belt.
 
 ## Validation

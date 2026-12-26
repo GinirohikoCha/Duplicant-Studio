@@ -2,7 +2,7 @@ import {bindLanguage,english,tr,word} from './i18n.js'
 import {styles,skin,shirts,eyes,stress,joy,gender,initial,duo,outfits,garment,verify,pickFrame,validID,hairTemplateBase,squareHairBase,partNames} from './model.js'
 import {figure,features,prepareOutfit} from './figure.js'
 import {canvas,loadImage,assemble,hairTemplate,coatTemplate,partTemplate} from './pack.js'
-import {partImage,faceFiles,pantsFiles} from './parts.js'
+import {partImage,faceFiles,pantsFiles,footFiles} from './parts.js'
 const $=id=>document.getElementById(id)
 const symbols={
  help:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M9 9a3 3 0 1 1 5 2.3Q12 12 12 14M12 17h.1',
@@ -262,17 +262,20 @@ async function pngSource(file,dimensions){
  }finally{URL.revokeObjectURL(url)}
 }
 function trimInputs(kind){
+ if(kind==='foot')return '<details><summary>'+tr('鞋子（可选，四张 2∶3）','Footwear (optional, four 2:3 PNGs)')+'</summary>'+
+   footFiles.map((label,i)=>'<label>'+label+'.png<input type="file" accept="image/png" id="foot'+i+'"></label>').join('')+'</details>'
  const name=kind==='neck'?tr('领口','Collar'):tr('腰带','Belt')
  return '<details><summary>'+name+tr('（可选，25∶16）',' (optional, 25:16)')+'</summary>'+
    [tr('正面','Front'),tr('背面','Back')].map((label,i)=>'<label>'+label+'<input type="file" accept="image/png" id="'+kind+i+'"></label>').join('')+'</details>'
 }
 async function trimArt(kind){
- const files=[0,1].map(i=>$(kind+i).files[0])
+ const foot=kind==='foot'
+ const files=Array.from({length:foot?4:2},(_,i)=>$(kind+i).files[0])
  if(!files.some(Boolean))return undefined
- if(!files.every(Boolean))throw Error(tr('请同时选择正面和背面。','Choose both front and back.'))
+ if(!files.every(Boolean))throw Error(foot?tr('鞋子需要四张动作 PNG。','Footwear needs four pose PNGs.'):tr('请同时选择正面和背面。','Choose both front and back.'))
  return Promise.all(files.map(async file=>{
    const dims=[],uri=await pngSource(file,dims)
-   if(Math.abs(dims[0]/dims[1]-25/16)>.005)throw Error(tr('领口和腰带的画布比例应为 25∶16。','Collar and belt images must be 25:16.'))
+   if(Math.abs(dims[0]/dims[1]-(foot?2/3:25/16))>.005)throw Error(foot?tr('鞋子的画布比例应为 2∶3。','Footwear images must be 2:3.'):tr('领口和腰带的画布比例应为 25∶16。','Collar and belt images must be 25:16.'))
    return uri
  }))
 }
@@ -282,10 +285,10 @@ function partsDialog(kind){
    tr('裤腿','Leg'),tr('弯腿','Bent leg'),tr('屈膝','Folded leg'),tr('直腿','Straight leg')]
  const note=face?tr('三张正方形透明 PNG。只画脸型、肤色和纹饰，眼睛和嘴由游戏控制。',
    'Use three square transparent PNGs. Draw the head and markings only. The game animates the eyes and mouth.'):
-   tr('腰胯三张正方形图，裤腿四张 2∶3 的图。可另画腰带，鞋由游戏提供。',
-   'Use three square hip PNGs and four 2:3 leg PNGs. You can also draw the belt. The game supplies the shoes.')
+   tr('腰胯三张正方形图，裤腿四张 2∶3 的图。可另画腰带和鞋子，鞋子沿用裤腿画布。',
+   'Use three square hip PNGs and four 2:3 leg PNGs. The belt and shoes are optional. Draw shoes on the corresponding leg canvases.')
  showDialog(face?tr('导入脸型','Import face'):tr('导入裤子','Import pants'),'<p>'+note+'</p>'+
-  files.map((name,i)=>'<label>'+labels[i]+' · '+name+'.png<input type="file" accept="image/png" id="'+kind+i+'" required></label>').join('')+(face?'':trimInputs('belt')),
+  files.map((name,i)=>'<label>'+labels[i]+' · '+name+'.png<input type="file" accept="image/png" id="'+kind+i+'" required></label>').join('')+(face?'':trimInputs('belt')+trimInputs('foot')),
   tr('应用','Apply'),async()=>{
    const images=[]
    for(const [i,name] of files.entries()){
@@ -295,7 +298,10 @@ function partsDialog(kind){
      if(Math.abs(dims[0]/dims[1]-ratio)>.005)throw Error(name+tr(' 的画布比例应与模板一致',' must use the template aspect ratio.'))
      images.push(uri)
    }
-   if(!face)c.beltArt=await trimArt('belt')
+   if(!face){
+     const [beltArt,footArt]=await Promise.all([trimArt('belt'),trimArt('foot')])
+     Object.assign(c,{beltArt,footArt})
+   }
    c[kind+'Art']=images;c[kind]=3;view=0;hat=false;change()
  })
 }
@@ -358,7 +364,7 @@ $('file').onchange=async()=>{
  try{
   if(file.size>256*1024*1024)throw Error(tr('工程文件过大',"Project file too large"))
   const p=JSON.parse(await file.text());verify(p)
-  for(const c of p.crew)for(const src of [...(c.custom??[]),...(c.clothes??[]),...(c.faceArt??[]),...(c.pantsArt??[]),...(c.neckArt??[]),...(c.beltArt??[])]){
+  for(const c of p.crew)for(const src of [...(c.custom??[]),...(c.clothes??[]),...(c.faceArt??[]),...(c.pantsArt??[]),...(c.neckArt??[]),...(c.beltArt??[]),...(c.footArt??[])]){
    const h=atob(src.split(',')[1].slice(0,32))
    if(h.length!==24||h.charCodeAt(0)!==137||h.slice(1,4)!=='PNG')throw Error(tr('PNG 头部无效',"Invalid PNG header"))
    const v=new DataView(Uint8Array.from(h,t=>t.charCodeAt(0)).buffer)

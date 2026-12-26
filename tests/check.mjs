@@ -85,10 +85,11 @@ function checkPack(bytes,project){
     const read=()=>{o+=4;return build.readInt32LE(o-4)}
     const text=(n=read())=>{o+=n;return build.toString('utf-8',o-n,o)}
     const float=()=>{o+=4;return build.readFloatLE(o-4)}
-    const extra=(c.face?1:0)+(c.pants?3:0)+(c.outfit?1:0)+(c.eye===8?1:0)
+    const foot=c.pants===1||(c.pants===3&&!!c.footArt)
+    const extra=(c.face?1:0)+(c.pants?3:0)+(c.outfit?1:0)+(c.eye===8?1:0)+(foot?1:0)
     assert.equal(png.height,c.eye===8?2048:c.pants?1600:extra?1536:1024)
     assert.deepEqual([text(4),read(),read(),read(),text()],['BILD',10,(c.outfit?5:2)+extra,
-      (c.outfit?34:6)+(c.face?4:0)+(c.pants?32:0)+(c.eye===8?44:0),base])
+      (c.outfit?34:6)+(c.face?4:0)+(c.pants?32:0)+(c.eye===8?44:0)+(foot?4:0),base])
     const rect=()=>[float(),float(),float(),float()].map((v,i)=>Math.round(v*(i%2?png.height:png.width)))
     const ids=[json[key].Hair,'hat_'+json[key].Hair]
     const areas=[]
@@ -161,6 +162,7 @@ function checkPack(bytes,project){
     assert.equal(json[key].EyeStyle,c.eye===8?'eyes'+suffix:undefined)
     if(c.face)parts.push(['headshape',[0,1,2,3]])
     if(c.pants)parts.push(['pelvis',[0,1,2,3,4,10,11,12,20,21,22,23,24,26]],['leg',[0,1,2,3]])
+    if(foot)parts.push(['foot',[0,1,2,3]])
     if(c.outfit)parts.push(['neck',[0,1]])
     if(c.pants)parts.push(['belt',[0,1,2,3,4,10,11,12,20,21,22,23,24,26]])
     if(c.eye===8)parts.push(['eyes',Array.from({length:45},(_,i)=>i).filter(i=>i!==28)])
@@ -172,7 +174,7 @@ function checkPack(bytes,project){
         const hold=slot==='pelvis'||slot==='belt'?(index===12?8:index===24?2:1):1
         assert.deepEqual([read(),read(),read()],[index,hold,0])
         const box=[float(),float(),float(),float()]
-        if(slot==='leg')assert.deepEqual(box,[14,32,72,108])
+        if(slot==='leg'||slot==='foot')assert.deepEqual(box,[14,32,72,108])
         if(slot==='headshape'&&!index)assert.deepEqual(box,[-8.5,-60.5,176,176])
         const [x,y,u,v]=rect()
         occupied(x,y,u,v)
@@ -289,12 +291,18 @@ await run(async p=>{
   await click('#ok');await p.locator('#error').filter({hasText:'比例'}).waitFor();assert.match(await p.locator('#error').innerText(),/比例/)
   await p.setInputFiles('#coat4',images[4]);await click('#ok')
   for(const [kind,count] of [['face',3],['pants',7]]){
+    if(kind==='pants')await click('[data-pick=pants][data-val="1"]')
     const files=unzipSync(await download(p,'[data-action='+kind+'Template]'))
     const pieces=Object.keys(files).filter(f=>/^\d-.*\.png$/.test(f)).sort()
       .map(name=>({name,mimeType:'image/png',buffer:Buffer.from(files[name])}))
     assert.equal(pieces.length,count)
     await click('[data-action='+kind+'PNG]')
-    if(kind==='pants')await trim('belt',files)
+    if(kind==='pants'){
+      await trim('belt',files)
+      const shoes=Object.keys(files).filter(k=>k.startsWith('foot-')).sort()
+      assert.equal(shoes.length,4)
+      for(const [i,name] of shoes.entries())await p.setInputFiles('#foot'+i,{name,mimeType:'image/png',buffer:Buffer.from(files[name])})
+    }
     for(const [i,img] of pieces.entries())await p.setInputFiles('#'+kind+i,i===0?images[3]:img)
     await click('#ok');await p.locator('#error').filter({hasText:'比例'}).waitFor()
     await p.setInputFiles('#'+kind+'0',pieces[0]);await click('#ok')
@@ -306,6 +314,7 @@ await run(async p=>{
   assert.equal(project.crew[1].clothes.length,5)
   assert.equal(project.crew[1].neckArt.length,2)
   assert.equal(project.crew[1].beltArt.length,2)
+  assert.equal(project.crew[1].footArt.length,4)
   for(const [kind,count] of [['face',3],['pants',7]]){
     assert.equal(project.crew[1][kind],3)
     assert.equal(project.crew[1][kind+'Art'].length,count)

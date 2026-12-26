@@ -215,6 +215,7 @@ namespace OniStudio {
                 CheckPart(slots.Pelvis,c.Pants,own,frames);
                 OptionalTrim(slots.Belt,Look.Derived(c.Pants,"pelvis_","belt_"),own,frames);
                 CheckPart(slots.Leg,Look.Derived(c.Pants,"pelvis_","leg_"),own,new[]{0,1,2,3});
+                OptionalTrim(slots.Foot,Look.Derived(c.Pants,"pelvis_","foot_"),own,new[]{0,1,2,3});
             }
             var template=db.Personalities.resources.First(p=>Roster.Standard(p)&&!p.Disabled);
             var sticker=db.Personalities.resources.FirstOrDefault(p=>p.joyTrait=="StickerBomber"&&!string.IsNullOrEmpty(p.stickerType));

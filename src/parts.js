@@ -13,6 +13,8 @@ const hips=[
 ]
 export const faceFiles=['0-front','1-back','2-right']
 export const pantsFiles=['0-front','1-back','2-right','3-leg','4-bent','5-folded','6-straight']
+export const footFiles=pantsFiles.slice(3).map(name=>'foot-'+name)
+export const hasFootwear=c=>c.pants===1||(c.pants===3&&!!c.footArt)
 export function extraSymbols(c,suffix){
  const groups=[]
  const add=(slot,frames)=>groups.push({id:slot+suffix,frames})
@@ -28,6 +30,10 @@ export function extraSymbols(c,suffix){
    add('leg',[0,1,2,3].map(i=>({
      start:i,part:3+i,box:[14,32,72,108],width:36,height:54,
      x:399+i%2*48,y:516+Math.floor(i/2)*60,kind:'pants'
+   })))
+   // Foot and leg share the same joint transform for each pose.
+   if(hasFootwear(c))add('foot',[[455,639],[389,728],[430,728],[471,728]].map(([x,y],i)=>({
+     start:i,part:i,box:[14,32,72,108],width:36,height:54,x,y,kind:'foot'
    })))
  }
  if(c.outfit)add('neck',[0,1].map(i=>({
@@ -50,6 +56,7 @@ export function extraSymbols(c,suffix){
  return groups
 }
 export function partImage(c,kind,i){
+ if(kind==='foot')return (c.pants===3?c.footArt:FOOTWEAR[0])[i]
  if(kind==='eyes'||kind==='profile')return LINERS[kind==='profile'?1:0][i]
  if(kind==='neck'||kind==='belt'){
    const neck=kind==='neck',style=neck?c.outfit:c.pants

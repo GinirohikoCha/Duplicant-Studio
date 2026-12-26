@@ -198,7 +198,7 @@ namespace OniStudio {
                     var group=Studio.Box(board,"Sequence",0,0,2220,1240,new Color32(42,80,96,255));
                     for(int i=0;i<18;i++){
                         var m=studio.Portrait(group,41+i%6*370,40+i/6*410,280,336,.25f);
-                        Studio.Dress(m,MinionStartingStats.CreateBodyData(cast[2]));
+                        Studio.Dress(m,MinionStartingStats.CreateBodyData(cast[Environment.GetCommandLineArgs().Contains("-oscTanjiro")?1:2]));
                         if(clip=="floor_floor_1_0_loop")m.AddAnimOverrides(Assets.GetAnim("anim_loco_walk_kanim"));
                         if(clip=="ladder_climb_up_loop")m.AddAnimOverrides(Assets.GetAnim("anim_climb_slow_kanim"));
                         m.Play(clip,KAnim.PlayMode.Loop,0f);
@@ -272,8 +272,10 @@ namespace OniStudio {
             Click("Part1");Click("Slot5");Click("Part0");
             Check(Look.Current(a).Pants==tan.Pants&&Look.Current(a).Face==lu.Face&&Look.Current(a).Coat==lu.Coat,"Pants without changing top");
             Check(a.GetAccessory(slots.Belt).Id=="belt_osc_7e85383a"&&a.GetAccessory(slots.Neck).Id=="neck_osc_5b9d8ea2","Belt follows pants, collar follows top");
+            Check(a.GetAccessory(slots.Foot)?.Id=="foot_osc_7e85383a","Uniform pants use matching sandals");
             Click("Part2");Check(Look.Current(a).Pants=="pelvis","Restore default pants");
             Check(a.GetAccessory(slots.Belt).Id=="belt","Restore default belt");
+            Check(a.GetAccessory(slots.Foot)?.Id=="foot","Restore default shoes");
             Click("Part1");Click("Save");
             var saved=Library.TryRead(1);
             Check(saved?.Face==lu.Face&&saved.Pants==lu.Pants,"Saved face and pants");
@@ -314,7 +316,7 @@ namespace OniStudio {
                 MenuEntry.Entry.SignalClick(KKeyCode.Mouse0);
                 yield return new WaitForSecondsRealtime(.55f);
                 yield return Poses();
-                Click("Lucy");
+                Click(Environment.GetCommandLineArgs().Contains("-oscTanjiro")?"Tanjiro":"Lucy");
                 foreach(int n in new[]{4,1,5}){
                     Click("Slot"+n);
                     yield return new WaitForSecondsRealtime(.55f);
@@ -655,6 +657,9 @@ namespace OniStudio {
                 var actor=all.First(v=>v.nameStringKey==third);
                 var a=actor.GetComponent<Accessorizer>();
                 Check(Look.Current(a).Hair==Library.Preset(Library.Tanjiro).Hair,"Edited starting appearance reaches live dupe");
+                Check(a.GetAccessory(Db.Get().AccessorySlots.Foot)?.Id=="foot_osc_7e85383a"&&
+                    !actor.GetComponent<WearableAccessorizer>().HasPermitCategoryItem(clothing,Database.PermitCategory.DupeShoes),
+                    "Matching sandals reach the colony without wardrobe shoes");
                 var tan=Library.Preset(Library.Tanjiro);
                 Check(Look.Current(a).Face==tan.Face&&Look.Current(a).Pants==tan.Pants&&
                     !actor.GetComponent<WearableAccessorizer>().HasPermitCategoryItem(ClothingOutfitUtility.OutfitType.Clothing,Database.PermitCategory.DupeBottoms),"Edited face and pants visible in colony");
@@ -665,6 +670,7 @@ namespace OniStudio {
                 button.onClick();Check(Studio.Current!=null,"Live action button");
                 Click("Lucy");Click("Done");
                 Check(Look.Current(a).Hair==Library.Preset(Library.Lucy).Hair&&actor.nameStringKey==third,"Colony change preserves identity");
+                Check(a.GetAccessory(Db.Get().AccessorySlots.Foot)?.Id=="foot","Switching outfits removes matching sandals");
                 var lucy=Library.Preset(Library.Lucy);
                 Check(Look.Current(a).Face==lucy.Face&&Look.Current(a).Pants==lucy.Pants,"Colony change updates face and pants");
                 var pad=GameUtil.GetTelepad(ClusterManager.Instance.GetStartWorld().id).GetComponent<Telepad>();

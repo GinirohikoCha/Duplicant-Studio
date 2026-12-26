@@ -1,8 +1,7 @@
 import {scar} from './duo.mjs'
 
 // Draw in head-local space (face) or native joint units (hips and legs).
-// Eyes, collars and belts use their own animation tracks. The game animates
-// the mouth and supplies footwear.
+// Eyes, collars, belts and footwear each use their own animation track.
 const ink='#171221',dark='#272036',ice='#ecf5ff',pink='#f73f71'
 const path=(d,color='none',w=0,stroke=ink)=>`<path d="${d}" fill="${color}" stroke="${stroke}" stroke-width="${w}"/>`
 const tile=(x,y,w,h,n,art)=>`<svg xmlns="http://www.w3.org/2000/svg" width="${w*n}" height="${h*n}" viewBox="${x} ${y} ${w} ${h}" stroke="${ink}" stroke-linecap="round" stroke-linejoin="round">${art}</svg>`
@@ -21,36 +20,63 @@ function hips(view,cyber){
  const back=view===1,side=view===2
  // Separate the thigh roots instead of wrapping one arc below both legs.
  // The inner seam sits behind the two moving upper legs.
- const shape=back||side?
+ const shape=!cyber?
+   'M-31 -38H31L34 -11Q33 -2 24 0L10 -2Q0 -5 -10 -2L-24 0Q-33 -2 -34 -11Z':
+   back||side?
    'M-31 -38H31L34 -10Q36 4 26 6Q16 8 10 2Q0 -5 -11 3Q-22 10 -30 4Q-35 1 -34 -13Z':
    'M-31 -38H31L34 -12Q36 7 29 8Q18 11 13 6L5 0H-6L-14 6Q-21 11 -30 7Q-35 6 -35 -9Z'
- const body=path(shape,cyber?'#201c32':'#332e42',4.4)
+ const body=path(shape,cyber?'#201c32':'#2b242b',4.4)
  const trim=cyber?
    path('M-30 -23L-25 -22L-28 -6L-33 3ZM30 -22L33 -2L27 -7L25 -23Z','#554c72')+
    path(back?'M-20 -15L-8 -14L-10 -10L-21 -11ZM10 -14L21 -15L21 -11L11 -10Z':
      side?'M-13 -18L0 -18L-1 -14L-13 -14Z':'M-21 -16L-15 -16L-18 -9L-24 -10ZM21 -15L17 -16L18 -10L24 -11Z','#9188aa'):
-   path('M-29 -19L-18 -16L-25 0L-31 5ZM29 -19L18 -16L24 0L31 5Z','#514b63')+
-   path(back?'M-22 -13H-5L-8 -6L-20 -6ZM8 -13H23L21 -6L10 -6Z':'M-16 -16L-24 -7M16 -16L23 -7M1 -17V-5','none',3)
+   path('M-25 -22L-18 -20L-24 -5L-30 -7ZM22 -19L17 -20L22 -5L27 -7Z','#493c41')+
+   path(back?'M-11 -18L-18 -4M10 -18L17 -5':'M-13 -18L-18 -7M14 -18L19 -7M1 -19V-6','none',2.8)
  return tile(-50,-55,100,100,4,body+trim)
 }
+// Fold the loose fabric above the shin. Keep the white gaiter in the leg
+// drawing so it remains visible underneath the separate footwear layer.
+const uniform=[
+ ['M-13 -8Q-21 3 -14 20L-9 23L-10 27Q2 34 18 27L23 21Q28 12 13 -6Z',
+  'M-2 21L18 21Q19 38 14 56L-4 54Q0 39 -2 21Z',
+  'M0 32L15 38M-1 41L14 46','M-9 3Q-7 16 3 22L-7 19Q-13 15 -9 3ZM10 3L19 17L14 21Z'],
+ ['M-12 -10Q-22 0 -10 17L1 24L4 28Q16 30 25 21Q31 11 13 -7Z',
+  'M6 14L25 21L14 44L-4 37Z',
+  'M4 28L16 33M1 34L13 39','M-9 2Q-3 10 9 15L2 19Q-7 14 -9 2ZM9 0L22 11L20 17Z'],
+ ['M-10 -12Q-22 0 -9 11L5 17L9 21Q23 26 29 16Q34 5 15 -7Z',
+  'M12 10L28 19L13 37L-1 26Z',
+  'M10 21L18 28M6 26L13 32','M-10 0Q1 7 12 6L6 12Q-6 9 -10 0ZM9 -3L23 3L25 10Z'],
+ ['M-14 -8Q-22 4 -18 17L-13 22L-15 25Q-6 31 12 27L17 23L15 20Q24 10 13 -8Z',
+  'M-10 20L11 20L10 56L-9 56Z',
+  'M-9 31L10 37M-9 40L9 46','M-10 1L-4 19L-11 15Q-14 10 -10 1ZM7 6L14 13L7 20Z']
+]
+function uniformLeg(pose){
+ const [cloth,wrap,seams,folds]=uniform[pose]
+ return tile(-22,-22,72,108,4,path(wrap,'#fff9ed',4.4)+path(seams,'none',2.5,'#978b93')+
+   path(cloth,'#2b242b',4.2)+path(folds,'#504047')+
+   path(['M-7 19L2 25L12 21','M0 18L10 23L17 20','M5 14L13 17L21 12','M-10 19L-2 23L8 18'][pose],'none',2.8))
+}
+function sandal(pose){
+ const [x,y,angle]=[[5,55,9],[5,40,25],[7,30,42],[1,56,0]][pose]
+ const sole=path('M-11 -4Q1 -8 11 -4L12 6Q11 15 0 15Q-11 15 -12 6Z','#b58254',4)
+ const toe=path('M-10 -4Q-1 -9 10 -4L10 3Q10 10 0 10Q-10 10 -10 3Z','#28222b',2.8)
+ const ties=path('M-9 -3L0 4L9 -3','none',3.3,'#963e38')
+ return tile(-22,-22,72,108,4,'<g transform="translate('+x+' '+y+') rotate('+angle+') scale(1 .86)">'+sole+toe+ties+'</g>')
+}
 function leg(pose,cyber){
+ if(!cyber)return uniformLeg(pose)
  const knee=['M0 0Q14 24 5 54','M0 0Q24 17 5 39','M0 0Q36 11 7 30','M0 0L1 55'][pose]
  const line=(width,color)=>path(knee,'none',width,color)
  // Continue the hip colour down the moving thigh. The upper end blends
  // into the hip even when this leg is composited in front of it.
- const fabric=cyber?'#201c32':'#332e42'
- const width=cyber?23:28
  const thigh=['M-1 -5Q6 8 7 15','M-2 -4Q8 3 11 12','M-2 -3Q11 1 15 9','M0 -5L1 14'][pose]
  const band=['M-1 17L16 11','M4 17L18 6','M10 15L21 3','M-8 14H10'][pose]
  const lower=['M0 26L18 22','M7 24L23 16','M16 20L25 10','M-8 25H10'][pose]
- const seam=cyber?
-   line(17,'#353049')+path(thigh,'none',20,fabric)+
-   path(band,'none',4,'#918db4')+path(lower,'none',5,ice)+path(lower,'none',1.8,pink):
-   line(22,fabric)+path(thigh,'none',22,fabric)+
-   path(['M6 3L12 20','M7 3L17 16','M9 2L17 9','M5 2V20'][pose],'none',5,'#59536a')+
-   path(['M-1 29L16 27M0 35L15 33','M4 21L21 17M4 27L19 23','M13 16L22 10M11 22L22 17','M-10 33H11M-9 39H10'][pose],'none',3,ice)
- return tile(-22,-22,72,108,4,line(width,ink)+seam)
+ const seam=line(17,'#353049')+path(thigh,'none',20,'#201c32')+
+   path(band,'none',4,'#918db4')+path(lower,'none',5,ice)+path(lower,'none',1.8,pink)
+ return tile(-22,-22,72,108,4,line(23,ink)+seam)
 }
+export const footwear=[[0,1,2,3].map(sandal)]
 export const faces=[false,true].map(c=>[0,1,2].map(v=>head(v,c)))
 export const pants=[false,true].map(c=>[...[0,1,2].map(v=>hips(v,c)),...[0,1,2,3].map(i=>leg(i,c))])
 

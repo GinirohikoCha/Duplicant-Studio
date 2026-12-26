@@ -90,6 +90,8 @@ export function verify(p){
     if(!num(c.outfit??0,0,3)||(c.outfit===3&&!c.clothes)||
       (c.clothes!=null&&(!Array.isArray(c.clothes)||c.clothes.length!==5||!c.clothes.every(pngData))))throw Error(tr('上衣需要三张躯干和两张袖子 PNG',"A top needs three torso images and two sleeve PNGs."))
     if(c.style===4&&!c.custom)throw Error(tr('缺少导入的发型素材',"Imported hair is missing."))
+    if(c.footArt!=null&&(!Array.isArray(c.footArt)||c.footArt.length!==4||!c.footArt.every(pngData)))
+      throw Error(tr('鞋子需要四张动作 PNG。','Footwear needs four pose PNGs.'))
     for(const art of [c.neckArt,c.beltArt]){
       if(art!=null&&(!Array.isArray(art)||art.length!==2||!art.every(pngData)))
         throw Error(tr('领口和腰带需要正面和背面两张 PNG。','Collars and belts require front and back PNGs.'))

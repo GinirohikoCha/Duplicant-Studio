@@ -3,7 +3,7 @@ import {strToU8,zipSync} from 'fflate'
 import {keyFor,geom,pickFrame,hatCut,verify,garment,styles,outfits,partNames} from './model.js'
 import {bodySymbols} from './clothes.js'
 import {fitGarment} from './fit.js'
-import {extraSymbols,partImage,faceFiles,pantsFiles} from './parts.js'
+import {extraSymbols,partImage,faceFiles,pantsFiles,footFiles,hasFootwear} from './parts.js'
 
 // Accessory-only KAnim. The character's existing animations request the symbol frames.
 // All integers and floats in the BILD and ANIM formats are little endian.
@@ -144,10 +144,15 @@ export function partTemplate(c,kind){
     const src=partImage(c[kind]?c:{...c,[kind]:2},kind,i)
     entries[name+'.png']=Uint8Array.from(atob(src.split(',')[1]),x=>x.charCodeAt(0))
   }
-  if(kind==='pants')addTrim(entries,c.pants?c:{...c,pants:2},'belt')
+  if(kind==='pants'){
+    addTrim(entries,c.pants?c:{...c,pants:2},'belt')
+    if(hasFootwear(c))for(const [i,name] of footFiles.entries()){
+      entries[name+'.png']=Uint8Array.from(atob(partImage(c,'foot',i).split(',')[1]),x=>x.charCodeAt(0))
+    }
+  }
   entries['README.txt']=strToU8(tr('0 正面，1 背面，2 朝右侧面。透明 PNG，保留画布和留白。','0 front, 1 back, 2 right. Keep the transparent canvas and margins. ')+
     (kind==='face'?tr('只画脸型和纹饰，眼睛和嘴由游戏提供。','Draw the head and markings only. The game animates eyes and mouth.'):
-    tr('3 至 6 分别画四种姿势的裤腿。可选的腰带正反面图比例为 25∶16。','3 to 6 are individual leg poses. Optional front and back belt PNGs use 25:16.')))
+    tr('3 至 6 分别画四种姿势的裤腿。可选的腰带正反面图比例为 25∶16。配套鞋子使用相同姿势、相同画布的四张 foot- PNG。','3 to 6 are individual leg poses. Optional front and back belt PNGs use 25:16. Optional footwear uses four foot- PNGs with the same poses and margins as the legs.')))
   return zipSync(entries,{level:1})
 }
 export function coatTemplate(c){

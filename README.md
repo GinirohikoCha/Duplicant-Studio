@@ -42,7 +42,7 @@ Close the game and back up your saves. On Windows, `mods` below refers to `Docum
 | Mix facial features | Choose **Face** for a painted head or scar. Pick **Eyes** separately. Lucy uses the **Lucy** face and **Prism Eyes**. Selecting a **Skin** restores a base face. |
 | Check the fit | Switch between idle, walk, side, bend, climb and cheer. Use **Flip** and **Freeze** to compare outfits at the same point in an animation. |
 
-Collars go with tops. Belts go with pants. Changing either piece removes the wardrobe layer covering that piece. A full outfit changes both. Protective equipment may still cover clothing.
+Collars go with tops. Belts and optional footwear go with pants. Tanjiro's pants include white leg wraps and sandals. Changing a piece removes the wardrobe layer covering it. Protective equipment may still cover clothing.
 
 | Pants and belt | Saved outfits beyond slot six |
 | :---: | :---: |
